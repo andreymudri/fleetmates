@@ -89,3 +89,18 @@ version's notice once.
 
 Because the check writes a cache the *next* session reads, a newly published version is reported
 one session after the check that found it. That is the cost of never blocking session start.
+
+## Inline-only sessions
+
+If you never run a fleet, set:
+
+    FLEETMATES_EXECUTION=inline
+
+for example in the `env` block of `~/.claude/settings.json`. The session-start hook then injects the
+entrypoint without its fleet-or-solo section, the routing row for `parallel-execution` and the
+reference section that points at `fleet-or-solo.md`, and adds one line instead: written plans run
+inline with `executing-plans`, and a fleet runs only when you ask for one by name.
+
+This changes only the context injected at session start. Every skill, agent and CLI command is
+still installed and still runs when invoked, and `/fleetmates:using-fleetmates` loaded by hand is
+the full text. Any value other than `inline`, or none, injects the entrypoint unchanged.

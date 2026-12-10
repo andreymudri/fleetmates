@@ -1112,6 +1112,46 @@ hookTest('a missing entrypoint file produces a loud warning, valid JSON, and exi
 
 // --- update notice -------------------------------------------------------
 //
+// FLEETMATES_EXECUTION=inline is the opt-in for users who never run a fleet: the entrypoint keeps
+// its routing to process skills but loses the fleet-or-solo decision, so the injected context does
+// not tell the session to offer a choice the user has already made.
+hookTest('FLEETMATES_EXECUTION=inline drops the fleet routing and states the inline policy', () => {
+  withConfigDir((dir) => {
+    const ctx = contextWith(dir, { FLEETMATES_EXECUTION: 'inline' })
+    assert.doesNotMatch(ctx, /## Fleet or Solo/)
+    assert.doesNotMatch(ctx, /reference\/fleet-or-solo\.md/)
+    assert.doesNotMatch(ctx, /\| `parallel-execution` \|/)
+    assert.match(ctx, /## Routing/)
+    assert.match(ctx, /`brainstorming`/)
+    assert.match(ctx, /## Red Flags/)
+    assert.match(ctx, /Execution policy \(FLEETMATES_EXECUTION=inline\)/)
+    assert.match(ctx, /inline in this session with `executing-plans`/)
+    assert.match(ctx, /do not dispatch `parallel-execution`, `tm-implementer` or `tm-integrator`/)
+    assert.doesNotMatch(ctx, /## When to read a reference/)
+    assert.match(ctx, /Run a fleet only when the user asks for one by name\./)
+  })
+  hookBodyRan()
+})
+
+hookTest('without FLEETMATES_EXECUTION the full entrypoint is injected', () => {
+  withConfigDir((dir) => {
+    const ctx = contextWith(dir, { FLEETMATES_EXECUTION: '' })
+    assert.match(ctx, /## Fleet or Solo/)
+    assert.match(ctx, /\| `parallel-execution` \|/)
+    assert.doesNotMatch(ctx, /Execution policy/)
+  })
+  hookBodyRan()
+})
+
+hookTest('an unrecognised FLEETMATES_EXECUTION value injects the full entrypoint', () => {
+  withConfigDir((dir) => {
+    const ctx = contextWith(dir, { FLEETMATES_EXECUTION: 'fleet' })
+    assert.match(ctx, /## Fleet or Solo/)
+    assert.doesNotMatch(ctx, /Execution policy/)
+  })
+  hookBodyRan()
+})
+
 // The notice is produced by session-start reading two local files. The network
 // fetch lives in hooks/update-check, which is wired "async": true and emits
 // nothing, so none of these tests touch the network.
@@ -1314,6 +1354,22 @@ test('hooks.json wires update-check async and session-start sync', async () => {
   // and no behavioural test can observe it.
   assert.equal(sync.async, false)
   assert.equal(async.async, true)
+})
+
+// A synchronous hook without a timeout falls back to Claude Code's default for command hooks,
+// so a hung git or a stalled disk holds session start, or every subagent's stop, for that long.
+test('every synchronous command hook in hooks.json declares a timeout', async () => {
+  const cfg = JSON.parse(await readFile(new URL('../hooks/hooks.json', import.meta.url), 'utf8'))
+  const missing = []
+  for (const [event, groups] of Object.entries(cfg.hooks)) {
+    for (const group of groups) {
+      for (const handler of group.hooks) {
+        if (handler.async === true) continue
+        if (!(Number.isInteger(handler.timeout) && handler.timeout > 0)) missing.push(`${event}: ${handler.command}`)
+      }
+    }
+  }
+  assert.deepEqual(missing, [], 'synchronous hooks without a positive integer timeout')
 })
 
 test('hooks.json declares unmatched synchronous enforcement and observation at SubagentStop', async () => {
