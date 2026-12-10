@@ -3,7 +3,7 @@ import { strictTest } from './strict-platform.mjs'
 import assert from 'node:assert/strict'
 import { mkdtemp, writeFile, readFile, rm, mkdir, symlink, chmod, lstat, access, realpath } from 'node:fs/promises'
 import { EventEmitter } from 'node:events'
-import { constants, existsSync } from 'node:fs'
+import { constants, existsSync, symlinkSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -1109,11 +1109,14 @@ test('isolated legacy integrator refuses unsupported adapter capabilities withou
 }))
 
 // A PATH holding only the fixture's own shim directory and the directories that provide git, so a
-// probe that escapes the fixture can never reach an installed codex, cursor-agent or claude.
+// probe that escapes the fixture can never reach an installed codex, cursor-agent or claude. When
+// every directory with git also holds one of those (git and claude both in /usr/bin), git is linked
+// into the shim directory instead.
 function shimOnlyPath(shimDir) {
   const model = ['codex', 'cursor-agent', 'claude']
-  const kept = (process.env.PATH ?? '').split(path.delimiter).filter(dir => dir && existsSync(path.join(dir, 'git'))
-    && !model.some(name => existsSync(path.join(dir, name))))
+  const withGit = (process.env.PATH ?? '').split(path.delimiter).filter(dir => dir && existsSync(path.join(dir, 'git')))
+  const kept = withGit.filter(dir => !model.some(name => existsSync(path.join(dir, name))))
+  if (kept.length === 0 && withGit.length > 0) symlinkSync(path.join(withGit[0], 'git'), path.join(shimDir, 'git'))
   return [shimDir, ...kept].join(path.delimiter)
 }
 
