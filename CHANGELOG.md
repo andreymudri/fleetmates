@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.13.0
+
+### Added
+
+- `FLEETMATES_EXECUTION=inline`: the session-start hook injects the entrypoint without the
+  fleet-or-solo section, the `parallel-execution` routing row and the reference section for
+  `fleet-or-solo.md`, and states instead that written plans run inline with `executing-plans`
+  and a fleet runs only when the user asks for one by name. Only the injected context changes;
+  every skill, agent and command stays installed. Any other value, or none, changes nothing.
+
+### Fixed
+
+- The two synchronous hooks that had no `timeout` now declare one: 10 seconds for
+  session-start and 120 for the SubagentStop enforcement handler. Without it a hang held session
+  start, or a subagent's stop, for Claude Code's default command-hook timeout.
+
 ## v2.12.0
 
 ### Added
