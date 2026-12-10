@@ -23,6 +23,20 @@ escape_for_json() {
 # session start, which is a worse cure than the disease.
 if [ -r "${ENTRYPOINT}" ]; then
     content=$(cat "${ENTRYPOINT}")
+    # Opt-in for users who never run a fleet: keep the routing to process skills, drop the
+    # fleet-or-solo decision, the rows and the reference section that lead to it, and state the
+    # policy instead. Any other value, or none, injects the entrypoint unchanged. A section added
+    # to the entrypoint later survives unless it is named here.
+    if [ "${FLEETMATES_EXECUTION:-}" = "inline" ]; then
+        content=$(printf '%s\n' "${content}" | awk '
+            /^## Fleet or Solo/ || /^## When to read a reference/ { skip = 1; next }
+            skip && /^## / { skip = 0 }
+            skip { next }
+            /^\|/ && /`parallel-execution`/ { next }
+            /^\|/ && /reference\/fleet-or-solo\.md/ { next }
+            { print }')
+        content="${content}"$'\n\n''Execution policy (FLEETMATES_EXECUTION=inline): a written plan runs inline in this session with `executing-plans`. Do not offer a choice between a fleet and inline execution, and do not dispatch `parallel-execution`, `tm-implementer` or `tm-integrator`. Run a fleet only when the user asks for one by name.'
+    fi
     session_context="<EXTREMELY_IMPORTANT>\nYou have fleetmates.\n\n**Below is the full content of your 'fleetmates:using-fleetmates' skill - your introduction to using skills. For all other skills, use the 'Skill' tool:**\n\n$(escape_for_json "$content")\n</EXTREMELY_IMPORTANT>"
 else
     warning="WARNING: the fleetmates plugin is installed but NOT active. Its entrypoint could not be read at ${ENTRYPOINT} (skills/using-fleetmates/SKILL.md). Process skills will not self-activate this session. Check the plugin installation."
