@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, realpath, writeFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { reviewDepth, renderReviewDepth, DEPTH_LIMITS } from '../scripts/review-depth.mjs'
+import { reviewDepth, renderReviewDepth, riskyPaths, DEPTH_LIMITS } from '../scripts/review-depth.mjs'
 import { runCli } from '../scripts/cli.mjs'
 
 const depth = (files, lines, coupled = 0) => reviewDepth({ files, lines, coupled }).suggestion
@@ -31,7 +31,7 @@ test('a large change gets every lens, whichever limit it crosses', () => {
 })
 
 test('each suggestion carries the lenses it means and the numbers it was made from', () => {
-  assert.deepEqual(reviewDepth({ files: 1, lines: 2, coupled: 0 }), { suggestion: 'tests-only', lenses: [], files: 1, lines: 2, coupled: 0 })
+  assert.deepEqual(reviewDepth({ files: 1, lines: 2, coupled: 0 }), { suggestion: 'tests-only', lenses: [], files: 1, lines: 2, coupled: 0, risky: [] })
   assert.deepEqual(reviewDepth({ files: 5, lines: 2, coupled: 3 }).lenses, ['correctness', 'tests'])
   assert.equal(reviewDepth({ files: 50, lines: 2, coupled: 0 }).lenses, null)
   for (const bad of [{ files: -1, lines: 0, coupled: 0 }, { files: 1.5, lines: 0, coupled: 0 }, { files: 1, lines: '3', coupled: 0 }, { files: 1, lines: 0 }]) {
@@ -70,7 +70,7 @@ test('review-depth measures the branch against its base and exits 0 for every su
     git('add', '.'); git('commit', '--quiet', '-m', 'small')
     const small = await cli(['review-depth', '--root', root, '--json'])
     assert.equal(small.code, 0)
-    assert.deepEqual(JSON.parse(small.out), { suggestion: 'tests-only', lenses: [], files: 1, lines: 1, coupled: 0 })
+    assert.deepEqual(JSON.parse(small.out), { suggestion: 'tests-only', lenses: [], files: 1, lines: 1, coupled: 0, risky: [] })
 
     for (let i = 0; i < 16; i += 1) await writeFile(path.join(root, `f${i}.txt`), 'x\n')
     git('add', '.'); git('commit', '--quiet', '-m', 'large')
@@ -190,4 +190,49 @@ test('--root in a subdirectory measures the same repository-wide diff and still 
     'sub',
   )
   assert.deepEqual([result.files, result.lines, result.coupled], [1, 2, 1])
+})
+
+// --- the risk floor --------------------------------------------------------------------------
+
+test('a sensitive path lifts a small change to a review with security, and size still outranks it', () => {
+  const risky = ['src/auth/login.ts']
+  assert.deepEqual(reviewDepth({ files: 1, lines: 2, coupled: 0, risky }), {
+    suggestion: 'with-security', lenses: ['correctness', 'security', 'tests'], files: 1, lines: 2, coupled: 0, risky,
+  })
+  // A medium change too: two lenses would leave security out.
+  assert.equal(reviewDepth({ files: 5, lines: 100, coupled: 2, risky }).suggestion, 'with-security')
+  // A large change keeps every lens the manifest declares, which is wider than three.
+  assert.equal(reviewDepth({ files: 16, lines: 1, coupled: 0, risky }).suggestion, 'all-lenses')
+  assert.throws(() => reviewDepth({ files: 1, lines: 1, coupled: 0, risky: 'src/auth.ts' }), /risky/)
+  assert.throws(() => reviewDepth({ files: 1, lines: 1, coupled: 0, risky: [3] }), /risky/)
+})
+
+test('riskyPaths matches the sensitive words anywhere in the path, case-insensitively, and nothing else', () => {
+  const sensitive = ['src/Auth/index.ts', 'app/login.tsx', 'lib/session.js', 'api/password-reset.py', 'billing.ts',
+    'payments/stripe.go', 'routes/webhooks.rb', 'db/migrations/0042.sql', 'config/permissions.yml', 'util/crypto.mjs',
+    '.env', 'deploy/.env.production', 'secrets.json', 'oauth/callback.ts', 'rbac.ts']
+  for (const p of sensitive) assert.deepEqual(riskyPaths([p]), [p], p)
+  const plain = ['README.md', 'src/components/Button.tsx', 'tests/math.test.mjs', 'docs/environment.md', 'scripts/digest.mjs']
+  assert.deepEqual(riskyPaths(plain), [])
+  assert.deepEqual(riskyPaths(['README.md', 'src/auth.ts']), ['src/auth.ts'])
+  assert.throws(() => riskyPaths('src/auth.ts'), /list/)
+})
+
+test('the rendering names the risky files when there are any, and only then', () => {
+  const risky = renderReviewDepth(reviewDepth({ files: 2, lines: 3, coupled: 0, risky: ['db/migrations/1.sql', 'src/auth.ts'] })).split('\n')
+  assert.equal(risky[1], 'risk: 2 changed files on a sensitive path, first db/migrations/1.sql')
+  assert.match(risky[2], /^suggestion: with-security \(one review of the whole diff through three lenses: correctness, security and tests\)$/)
+  const plain = renderReviewDepth(reviewDepth({ files: 1, lines: 1, coupled: 0 }))
+  assert.doesNotMatch(plain, /^risk:/m)
+})
+
+test('review-depth reports a small change to a sensitive path as with-security', async () => {
+  const result = await measured(
+    async ({ root, commit }) => { await write(root, 'a.txt', 'one\n'); commit('base') },
+    async ({ root, commit }) => {
+      await mkdir(path.join(root, 'auth'))
+      await write(root, 'auth/login.js', 'export const ok = 1\n'); commit('login')
+    },
+  )
+  assert.deepEqual([result.suggestion, result.risky], ['with-security', ['auth/login.js']])
 })
