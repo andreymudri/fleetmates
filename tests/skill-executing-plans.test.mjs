@@ -37,3 +37,16 @@ test('the finish step records evidence per Acceptance entry, lists it and names 
   assert.ok(finish.includes('Name in your final message every entry the list shows without `pass` evidence.'))
   assert.ok(finish.includes('The evidence is your own record, not a proof: no gate reads it, and the command runs no test.'))
 })
+
+// The inline guard (scripts/inline-guard.mjs): the skill binds the session after init-run, says the
+// plan must be committed, and runs checkable entries with --check before listing them.
+test('the skill binds the session to the run and runs checkable entries with --check', async () => {
+  const b = (await body()).replace(/\s+/g, ' ')
+  const init = b.slice(b.indexOf('## 1. Initialize the run'), b.indexOf('## 2.'))
+  assert.match(init, /inline-bind --run <runId> --plan <planPath> --root <project root>/)
+  assert.match(init, /The plan must be committed/)
+  assert.match(init, /never weaken an entry's command/)
+  const finish = b.slice(b.indexOf('## 4. Finish'), b.indexOf('## When to stop'))
+  assert.match(finish, /acceptance --run <runId> --plan <planPath> --entry <An> --check --root <project root>/)
+  assert.match(finish, /with-security/)
+})
