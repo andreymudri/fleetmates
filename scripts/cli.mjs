@@ -16,7 +16,7 @@ import { validateRolePolicy, resolveRoleCapabilities } from './role-capabilities
 import { probeCapabilities } from './capability-preflight.mjs'
 import { bulletSection, parsePlanSections, PlanSectionError } from './plan-sections.mjs'
 import { planCheckPrompt } from './plan-check.mjs'
-import { reviewDepth, renderReviewDepth, DEPTH_LIMITS } from './review-depth.mjs'
+import { reviewDepth, renderReviewDepth, riskyPaths, DEPTH_LIMITS } from './review-depth.mjs'
 import { renderUsage, annotateUsage, budgetStop, budgetStopLines } from './usage.mjs'
 import { readSessionUsage } from './usage-store.mjs'
 import { homedir } from 'node:os'
@@ -166,7 +166,7 @@ function totalTokens(usage) {
     + (usage.output ?? 0) + (usage.reasoning ?? 0)
 }
 
-const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|watch|rescue|digest|claim|unclaim|locate|brief|workflow|dispatch|dispatch-reviews|dispatch-integrator|message|sessions|complete|fix|record-fix-round|review-dispatch|collect-reviews|preview-check|plan-drift|plan-check|acceptance|review-depth|ticket|finish|prune-run|rebuild-state|map|map-notes|usage|retro|platform-sim|flaky|ci-wait|merge-guard|ci-local|ui|deck|config> [options]
+const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|watch|rescue|digest|claim|unclaim|locate|brief|workflow|dispatch|dispatch-reviews|dispatch-integrator|message|sessions|complete|fix|record-fix-round|review-dispatch|collect-reviews|preview-check|plan-drift|plan-check|acceptance|inline-bind|review-depth|ticket|finish|prune-run|rebuild-state|map|map-notes|usage|retro|platform-sim|flaky|ci-wait|merge-guard|ci-local|ui|deck|config> [options]
 
   environment-check --file <json> [--execute] [--root <path>]
   init-run <planPath> --run <id> [--ticket <id>] [--root <path>]
@@ -203,6 +203,8 @@ const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|w
   plan-check --plan <path> [--root <path>]
   acceptance --run <id> --plan <path> [--root <path>]
   acceptance --run <id> --plan <path> --entry <An> (--pass | --fail) --note <text> [--root <path>]
+  acceptance --run <id> --plan <path> --entry <An> --check [--root <path>]
+  inline-bind --run <id> --plan <path> [--session <id>] [--root <path>]
   review-depth [--base <branch>] [--json] [--root <path>]
   ticket add <title> [--body <text>] [--priority high|normal|low] [--ref <text>] [--after <id>] [--root <path>]
   ticket list [--all] [--json] [--root <path>]
@@ -251,7 +253,7 @@ const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|w
 // presence is the whole signal, so any value written after one is a spelling this CLI cannot
 // act on — see the refusal in parseFlags. Kept as a named set so the advice printed for a
 // rejected spelling can name a form that actually works, per flag.
-const VALUELESS_FLAGS = new Set(['no-fleet', 'local', 'yes', 'force', 'enforcement-only', 'fix-round', 'dry-run', 'rotate-token', 'once', 'take', 'done', 'dropped', 'all', 'pass', 'fail'])
+const VALUELESS_FLAGS = new Set(['no-fleet', 'local', 'yes', 'force', 'enforcement-only', 'fix-round', 'dry-run', 'rotate-token', 'once', 'take', 'done', 'dropped', 'all', 'pass', 'fail', 'check'])
 
 // What to tell a caller who wrote a spelling this CLI does not take. It must never name a form
 // that fails — and for `--no-fleet` it must never name one that does the OPPOSITE of what the
@@ -545,6 +547,7 @@ export const REQUIRED = {
   'review-depth': [],
   // Evidence belongs to a run; the entry, the state and the note are checked by the command.
   acceptance: ['run', 'plan'],
+  'inline-bind': ['run', 'plan'],
   // Belongs to no run. Its subcommand and ticket id are positional and checked by the command.
   ticket: [],
   'environment-check': ['file'],
@@ -653,7 +656,8 @@ export const KNOWN_FLAGS = {
   'plan-drift': ['run', 'plan', 'base'],
   'plan-check': ['plan'],
   'review-depth': ['base', 'json'],
-  acceptance: ['run', 'plan', 'entry', 'pass', 'fail', 'note'],
+  acceptance: ['run', 'plan', 'entry', 'pass', 'fail', 'note', 'check'],
+  'inline-bind': ['run', 'plan', 'session'],
   ticket: ['body', 'priority', 'ref', 'after', 'all', 'json', 'take', 'done', 'dropped', 'note', 'title'],
   'environment-check': ['file', 'execute'],
   'context-bundle': ['file'],
@@ -6556,6 +6560,22 @@ export async function runCli(argv, io = { out: console.log }) {
     return runTicketCommand({ root, flags, positional, repeated, io })
   }
 
+  if (command === 'inline-bind') {
+    // Binds THIS session to an inline run, so the Stop hook holds a stop while a checkable
+    // Acceptance entry is unproven (scripts/inline-guard.mjs). The session is the one the harness
+    // names in CLAUDE_CODE_SESSION_ID, the same identity tickets and acceptance records use.
+    const { bindInline } = await import('./inline-guard.mjs')
+    try {
+      if (await readState(root, runId, 'plan') === null) throw new Error(`there is no run ${runId}: run init-run first`)
+      const session = typeof flags.session === 'string' ? flags.session : process.env.CLAUDE_CODE_SESSION_ID
+      const { binding, replaced, executable } = await bindInline({ root, session, runId, planPath: String(flags.plan) })
+      if (replaced) io.out(`replaced the earlier binding of this session (run ${printable(replaced.run)}, plan ${printable(replaced.plan)} at ${replaced.anchor.slice(0, 12)})`)
+      io.out(`bound this session to inline run ${printable(binding.run)}: plan ${printable(binding.plan)} at ${binding.anchor.slice(0, 12)}, ${executable} checkable acceptance entr${executable === 1 ? 'y' : 'ies'}`)
+      if (executable === 0) io.out('no entry ends with run: `<command>`, so the Stop guard has nothing to hold a stop for')
+      return 0
+    } catch (error) { io.out(`inline-bind: ${printable(error.message)}`); return 2 }
+  }
+
   if (command === 'acceptance') {
     const { runAcceptanceCommand } = await import('./acceptance.mjs')
     return runAcceptanceCommand({ root, flags, io })
@@ -6617,7 +6637,7 @@ export async function runCli(argv, io = { out: console.log }) {
     for (const n of neighboursOf(buildCoupling(sets), files, { top: Number.MAX_SAFE_INTEGER })) {
       if (n.confidence >= DEPTH_LIMITS.coupledConfidence && await present(n.path)) coupled += 1
     }
-    const result = reviewDepth({ files: files.length, lines: stat.lines, coupled })
+    const result = reviewDepth({ files: files.length, lines: stat.lines, coupled, risky: riskyPaths(files) })
     io.out(flags.json === true ? JSON.stringify(result, null, 2) : renderReviewDepth(result))
     return 0
   }

@@ -92,6 +92,25 @@ export const LENS_METHODS = Object.assign(Object.create(null), {
     '- fixed sleeps and polling windows: a fixed sleep or a short polling window that passes on a fast Linux machine and times out on a slower macOS or Windows runner.',
     'Cite file:line for every hazard and name the platform it fails on. Rate a hazard on a platform the project\'s CI runs as high; a hazard only on a platform the CI does not run is medium or low.',
   ].join('\n'),
+  // Static, like portability: without it the security reviewer got the generic prompt and the
+  // word "security", so what it looked for depended on what the model happened to recall. Each
+  // item names a failure class that reads as correct in a diff and only fails for a second user,
+  // a replayed request or a hostile input. Items the diff does not touch are out of scope.
+  security: () => [
+    'Security: read the diff for the failure classes below. Check each item against every route, query, command, secret and request handler the diff introduces or changes; an item the diff does not touch is out of scope, so do not audit the rest of the repository:',
+    '- authorization: a read or write of a private resource with no ownership or role check on the server, a new route that is public by default, or a query not scoped by the tenant or owner id. Hiding a button is not authorization.',
+    '- account enumeration: login, signup or password reset answering an unknown account differently from a wrong password, by message, status or timing.',
+    '- brute force: login, reset or one-time-code endpoints with no rate limit per client and per account.',
+    '- sessions and tokens: session cookies without HttpOnly, Secure or SameSite, a session not rotated on login or destroyed on logout, or reset and magic-link tokens that are guessable, stored in plain text, reusable or never expire.',
+    '- injection: SQL, shell, eval, file paths or redirect targets built from input without parameters or an allow-list, including an open redirect after login.',
+    '- output escaping: user content rendered as HTML without escaping or a sanitizer.',
+    '- CSRF: a state-changing request authenticated by a cookie with no CSRF token, SameSite or origin check.',
+    '- secrets: a secret in code, a fixture, a log line, an error message or a browser-exposed variable (NEXT_PUBLIC_, VITE_), or a tracked .env file.',
+    '- webhooks and money: a webhook processed without verifying its signature on the raw body, a replayed event changing state twice, or an amount, price or plan taken from the client instead of the server.',
+    '- uploads: a file type trusted from its extension or the client header, no size cap, or a stored name taken from the client.',
+    '- CORS: a wildcard origin combined with credentials.',
+    'Cite file:line for every finding and name the request or input that exploits it. A defect reachable by a signed-out user or by another tenant is high; a missing defence in depth with no reachable exploit is medium or low.',
+  ].join('\n'),
   claims: ({ testCommand, testCommandName, mutationCap, linkPaths, scratchWorktree, runBranch, branches, integrated }) => [
     '',
     'This lens has a method, and it is not the generic one. A claim is any sentence in the diff asserting a guarantee: a code comment, a skill sentence, a spec line. Reading a claim cannot tell you whether the code delivers it. Mutating what it protects can.',

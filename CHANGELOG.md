@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- An inline Stop guard. An Acceptance entry that ends with `run: \`<command>\`` is checkable:
+  `acceptance --entry <An> --check` runs the command from the committed plan and keeps a receipt
+  with the exit code and a fingerprint of the working tree. `inline-bind --run <id> --plan <path>`
+  binds the current session (`CLAUDE_CODE_SESSION_ID`, or `--session`) to an inline run, and the
+  Stop hook then holds the stop, once per turn, while a checkable entry has no receipt, a failing
+  one, or one taken on a tree that has changed since. The commands are read from the plan at the
+  commit the session was bound at, so editing or deleting an entry does not satisfy the guard; a
+  committed plan change is reported until the session binds again, and binding again prints what
+  it replaced. `suspend` and `abandon` release it. `executing-plans` and `writing-plans` describe
+  both steps.
+- The `security` review lens carries its own checklist (authorization and tenant scoping, account
+  enumeration, rate limits, sessions and reset tokens, injection and open redirects, output
+  escaping, CSRF, secrets, webhook signatures and replay, client-supplied amounts, uploads, CORS)
+  instead of the generic prompt.
+- `review-depth` has a risk floor: a changed path naming auth, sessions, passwords, permissions,
+  payments, billing, webhooks, migrations, crypto or a `.env` file lifts a small or medium diff to
+  the new `with-security` suggestion (correctness, security and tests). Its JSON gains `risky`,
+  the matched paths. It stays advisory.
+
 ## v2.13.0
 
 ### Added

@@ -31,3 +31,13 @@ an acceptance entry really follows from the statement, is what `plan-check` and 
 is still a finding, and moving it changes nothing about whether it is real. The mechanical rules
 cannot catch this: a well-formed entry with a plausible reason is exactly what silencing a
 finding would look like to a parser.
+
+**A checkable Acceptance entry.** An entry that a command can prove ends with `run:` and the
+command in one code span:
+
+    - A signed-out request to /api/posts/1 gets 401 run: `npm test -- posts-auth`
+
+`acceptance --entry <An> --check` runs it and keeps a receipt, and an inline session bound with
+`inline-bind` cannot stop while such an entry has no passing receipt on the current tree (see
+`executing-plans`). Write a command for every entry that can have one; an entry without one stays
+a note the session records about itself. The command cannot contain a backtick.

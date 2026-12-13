@@ -120,6 +120,12 @@ those you execute:
   dispatch a second reviewer prompted to **refute** it. Only findings that survive refutation
   block the gate.
 
+  The `security` lens carries a checklist of its own, appended after the shared prompt:
+  authorization and tenant scoping, account enumeration, rate limits, session and reset tokens,
+  injection and login return URLs, output escaping, CSRF, secrets, webhook signatures and replay,
+  client-supplied amounts, uploads and CORS. Only items the diff touches are in scope. A defect
+  reachable by a signed-out user or by another tenant is `high`.
+
   A `claims` finding is a claim whose mutation left the suite green — the code does not deliver
   what the comment, skill or spec says it does. At `high` that blocks the phase, and the fix is
   either to make the code deliver the claim or to correct the claim. Weakening the test is not a

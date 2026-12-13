@@ -204,7 +204,9 @@ const on = (flags, name) => {
 }
 
 // `acceptance --run <id> --plan <path>` lists; with `--entry <An> (--pass | --fail) --note <text>`
-// it records. It runs nothing: no test suite and no gate check.
+// it records what the caller declares. With `--entry <An> --check` it runs the command the
+// committed entry ends with (`run: \`<command>\``), keeps a receipt for the inline Stop guard
+// (scripts/inline-guard.mjs) and records the exit code as the evidence. No gate check runs.
 export async function runAcceptanceCommand({ root, flags, io, env = process.env, now = Date.now() }) {
   try {
     const runId = flags.run
@@ -213,10 +215,10 @@ export async function runAcceptanceCommand({ root, flags, io, env = process.env,
       throw new AcceptanceError(`there is no run ${runId}: evidence belongs to a run created by init-run`)
     }
     const entries = await entriesOfPlan(root, flags.plan)
-    const pass = on(flags, 'pass'), fail = on(flags, 'fail')
+    const pass = on(flags, 'pass'), fail = on(flags, 'fail'), check = on(flags, 'check')
 
     if (flags.entry === undefined) {
-      if (pass || fail || flags.note !== undefined) throw new AcceptanceError('recording evidence needs `--entry <An>`')
+      if (pass || fail || check || flags.note !== undefined) throw new AcceptanceError('recording evidence needs `--entry <An>`')
       if (entries.length === 0) return 0
       const summary = summarizeAcceptance(entries, await readEvidence(root, runId))
       for (const line of await renderAcceptance({ root, runId, summary })) io.out(line)
@@ -230,6 +232,26 @@ export async function runAcceptanceCommand({ root, flags, io, env = process.env,
       throw new AcceptanceError(entries.length === 0
         ? `there is no entry ${flags.entry}: the plan has no Acceptance entries`
         : `there is no entry ${flags.entry}: the plan has A1 to A${entries.length}`)
+    }
+    if (check) {
+      // The command runs, and its exit code is the evidence: nothing for the caller to declare.
+      if (pass || fail || flags.note !== undefined) throw new AcceptanceError('`--check` records its own result: drop --pass, --fail and --note')
+      const { checkEntry } = await import('./inline-guard.mjs')
+      let result
+      try {
+        result = await checkEntry({ root, runId, planPath: flags.plan, entryId: id, now })
+      } catch (error) {
+        throw new AcceptanceError(error.message)
+      }
+      const { receipt } = result
+      const status = receipt.exit === 0 ? 'pass' : 'fail'
+      await recordEvidence(root, runId, id, {
+        textSha256: result.entry.textSha256, status, note: `ran \`${receipt.command}\`: exit ${receipt.exit} in ${receipt.seconds}s`.slice(0, NOTE_LIMIT),
+        commit: receipt.commit, by: ticketIdentity(env), at: now,
+      })
+      if (receipt.tail) for (const line of receipt.tail.split('\n')) io.out(`  | ${printable(line)}`)
+      io.out(`checked ${id}: exit ${receipt.exit}, recorded as ${status}`)
+      return receipt.exit === 0 ? 0 : 1
     }
     if (pass === fail) throw new AcceptanceError('recording evidence needs exactly one of --pass and --fail')
     if (typeof flags.note !== 'string' || flags.note.trim() === '') throw new AcceptanceError('recording evidence needs `--note <text>`: what proved the entry, or what failed')
