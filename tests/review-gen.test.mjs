@@ -92,7 +92,8 @@ test('a lens that cannot be a filename is refused before it reaches a path', () 
   assert.throws(() => generateReviewDispatch({ ...BASE, lenses: ['../escape'] }), /lens/i)
 })
 
-// The generic prompt, byte for byte, for the three lenses that had one before `claims` existed.
+// The shared prompt, byte for byte, for the three lenses that had one before `claims` existed.
+// `security` now appends its own method after it (see expectedPrompt below).
 // A substring check would still pass if the method text leaked into every lens; these are the
 // whole string, so any addition to the shared prompt shows up here and has to be intended.
 const GENERIC_PROMPTS = {
@@ -107,7 +108,13 @@ const GENERIC_PROMPTS = {
 // for any repo with a package.json, so that is the production path rather than an exotic one.
 function assertGenericUnchanged(overrides, label) {
   const out = generateReviewDispatch({ ...BASE, lenses: ['correctness', 'security', 'tests'], ...overrides })
-  for (const r of out.reviewers) assert.equal(r.prompt, GENERIC_PROMPTS[r.lens], `${label}: ${r.lens}`)
+  for (const r of out.reviewers) assert.equal(r.prompt, expectedPrompt(r.lens), `${label}: ${r.lens}`)
+}
+
+// `security` has a method of its own, appended after the shared prompt exactly like portability's.
+// The shared part is still pinned byte for byte, so a leak into it fails here for all three.
+function expectedPrompt(lens) {
+  return lens === 'security' ? `${GENERIC_PROMPTS.security}\n${LENS_METHODS.security()}` : GENERIC_PROMPTS[lens]
 }
 
 // Every parameter the claims method reads has to be varied here, or the helper measures the leak
@@ -181,7 +188,7 @@ test('dispatching claims alongside the generic lenses leaves their prompts untou
   })
   for (const r of out.reviewers) {
     if (r.lens === 'claims') continue
-    assert.equal(r.prompt, GENERIC_PROMPTS[r.lens])
+    assert.equal(r.prompt, expectedPrompt(r.lens))
   }
 })
 
@@ -788,4 +795,43 @@ test('a run dispatch judges the integrated diff against the plan Acceptance entr
     assert.match(r.prompt, /an entry the diff does not satisfy is a spec-compliance finding/)
   }
   for (const r of generateReviewDispatch(BASE).reviewers) assert.doesNotMatch(r.prompt, /## Acceptance/)
+})
+
+// The security lens: a checklist of web-application failure classes. Each entry names one item,
+// so dropping any single line of the prompt fails here by name.
+const SECURITY_ITEMS = [
+  ['authorization', /authorization/i, /ownership or role/i, /tenant/i],
+  ['account enumeration', /unknown account/i, /wrong password/i],
+  ['brute force', /rate limit/i],
+  ['sessions and tokens', /HttpOnly/, /SameSite/, /rotated on login/i, /magic-link/i],
+  ['injection', /SQL/, /allow-list/i, /open redirect/i],
+  ['output escaping', /sanitizer/i],
+  ['CSRF', /CSRF/],
+  ['secrets', /NEXT_PUBLIC_/, /\.env file/],
+  ['webhooks and money', /signature/i, /replayed event/i, /amount, price or plan/i],
+  ['uploads', /extension/i, /size cap/i],
+  ['CORS', /wildcard origin combined with credentials/i],
+]
+
+test('the security prompt names every checklist item', () => {
+  const build = methodFor(LENS_METHODS, 'security')
+  assert.equal(typeof build, 'function')
+  const prompt = build()
+  for (const [item, ...patterns] of SECURITY_ITEMS) {
+    for (const p of patterns) assert.match(prompt, p, `security prompt is missing: ${item}`)
+  }
+})
+
+test('the security prompt keeps the review to the diff, asks for file:line and rates a reachable exploit high', () => {
+  const prompt = methodFor(LENS_METHODS, 'security')()
+  assert.match(prompt, /does not touch is out of scope/)
+  assert.match(prompt, /file:line/)
+  assert.match(prompt, /signed-out user or by another tenant is high/)
+})
+
+test('a dispatch for the security lens carries that prompt, and the other generic lenses do not', () => {
+  const out = generateReviewDispatch({ ...BASE, lenses: ['correctness', 'security'] })
+  const [correctness, security] = out.reviewers
+  assert.ok(security.prompt.endsWith(`\n${LENS_METHODS.security()}`))
+  assert.doesNotMatch(correctness.prompt, /account enumeration/)
 })
