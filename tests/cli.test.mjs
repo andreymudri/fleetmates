@@ -2299,7 +2299,7 @@ test('an omitted --phase is still accepted on a single-phase plan', async () => 
 // turn this red, at which point the fix is to name the new site in the header's groups and move
 // the number here — never to raise the number alone.
 const CENSUS_FILES = ['cli.mjs', 'reviews.mjs', 'digest.mjs', 'finish.mjs']
-const CENSUS_EXPECTED = { 'cli.mjs': 177, 'reviews.mjs': 7, 'digest.mjs': 6, 'finish.mjs': 7 }
+const CENSUS_EXPECTED = { 'cli.mjs': 179, 'reviews.mjs': 7, 'digest.mjs': 6, 'finish.mjs': 7 }
 
 test('the printable census in the header above still matches the code it counts', async () => {
   const counted = {}
@@ -2499,10 +2499,15 @@ test('a forged collect-reviews stdout is still refused by gate --results', async
 //
 // The count is a checkpoint, and it is now a checkpoint SOMETHING RE-RUNS: the census test below
 // this header derives it from the four scripts on every suite run, so the number in this paragraph
-// can no longer drift away from the code unnoticed. It came to **197 lines: 177 in `cli.mjs`, 7 in
+// can no longer drift away from the code unnoticed. It came to **199 lines: 179 in `cli.mjs`, 7 in
 // `reviews.mjs`, 6 in `digest.mjs`, 7 in `finish.mjs`**.
 //
-// The most recent move was **3 sites in `cli.mjs`**, all in `inline-bind`: the line naming the
+// The most recent move was **2 sites in `cli.mjs`**, both in `verify`: the refusal (the error
+// text, which quotes the `--base` value and git's stderr) and the verdict it prints, as text or
+// `--json` (`printableBlock` on one line; it quotes file names and added lines from the diff, and
+// the tail of each failing check's output). Driven by `tests/verify.test.mjs`; not row-driven here.
+//
+// The move before that was **3 sites in `cli.mjs`**, all in `inline-bind`: the line naming the
 // binding it replaced (run id and plan path read back out of the earlier binding file, which the
 // session being guarded can write), the bound line (run id and plan path, argv), and the refusal
 // (the error text, which can quote git output or the plan path). Driven by
