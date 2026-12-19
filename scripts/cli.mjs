@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { migrate } from './migrate.mjs'
@@ -17,6 +18,7 @@ import { probeCapabilities } from './capability-preflight.mjs'
 import { bulletSection, parsePlanSections, PlanSectionError } from './plan-sections.mjs'
 import { planCheckPrompt } from './plan-check.mjs'
 import { reviewDepth, renderReviewDepth, riskyPaths, DEPTH_LIMITS } from './review-depth.mjs'
+import { verify, renderVerify, verifyExitCode } from './verify.mjs'
 import { renderUsage, annotateUsage, budgetStop, budgetStopLines } from './usage.mjs'
 import { readSessionUsage } from './usage-store.mjs'
 import { homedir } from 'node:os'
@@ -166,7 +168,7 @@ function totalTokens(usage) {
     + (usage.output ?? 0) + (usage.reasoning ?? 0)
 }
 
-const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|watch|rescue|digest|claim|unclaim|locate|brief|workflow|dispatch|dispatch-reviews|dispatch-integrator|message|sessions|complete|fix|record-fix-round|review-dispatch|collect-reviews|preview-check|plan-drift|plan-check|acceptance|inline-bind|review-depth|ticket|finish|prune-run|rebuild-state|map|map-notes|usage|retro|platform-sim|flaky|ci-wait|merge-guard|ci-local|ui|deck|config> [options]
+const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|watch|rescue|digest|claim|unclaim|locate|brief|workflow|dispatch|dispatch-reviews|dispatch-integrator|message|sessions|complete|fix|record-fix-round|review-dispatch|collect-reviews|preview-check|plan-drift|plan-check|acceptance|inline-bind|review-depth|verify|ticket|finish|prune-run|rebuild-state|map|map-notes|usage|retro|platform-sim|flaky|ci-wait|merge-guard|ci-local|ui|deck|config> [options]
 
   environment-check --file <json> [--execute] [--root <path>]
   init-run <planPath> --run <id> [--ticket <id>] [--root <path>]
@@ -206,6 +208,7 @@ const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|w
   acceptance --run <id> --plan <path> --entry <An> --check [--root <path>]
   inline-bind --run <id> --plan <path> [--session <id>] [--root <path>]
   review-depth [--base <branch>] [--json] [--root <path>]
+  verify   [--base <revision>] [--json] [--no-run] [--root <path>]
   ticket add <title> [--body <text>] [--priority high|normal|low] [--ref <text>] [--after <id>] [--root <path>]
   ticket list [--all] [--json] [--root <path>]
   ticket show <id> [--json] [--root <path>]
@@ -577,6 +580,8 @@ export const REQUIRED = {
   // Belongs to no run: it reads git history and the working tree, and answers a question about
   // the repository rather than about a fleet.
   map: [],
+  // Belongs to no run, no plan and no manifest: it judges the work tree of any repository.
+  verify: [],
   // Belongs to no run either: the transcript store is keyed by session, not by run id.
   usage: [],
   retro: ['run'],
@@ -693,6 +698,7 @@ export const KNOWN_FLAGS = {
   'ci-wait': ['branch', 'minutes'],
   'merge-guard': ['branch', 'base'],
   'ci-local': ['dry-run', 'keep-home', 'no-platform-sim'],
+  verify: ['base', 'json', 'no-run'],
   // Forwarded to hub/bin/fleetmates-deck.mjs; forwardDeck narrows these per deck subcommand.
   ui: [],
   deck: ['dry-run', 'rotate-token'],
@@ -6607,6 +6613,23 @@ export async function runCli(argv, io = { out: console.log }) {
     }
     io.out(printableBlock(JSON.stringify(planCheckPrompt({ planPath: String(flags.plan) }), null, 2)))
     return 0
+  }
+
+  if (command === 'verify') {
+    // Exit 0 PASS, 1 FAIL, 4 nothing to verify with, 2 an invocation it cannot answer.
+    if (flags.base === true || (typeof flags.base === 'string' && flags.base.trim() === '')) {
+      io.out('--base takes a revision: a branch, origin/main, a tag or a sha')
+      return 2
+    }
+    let result
+    try {
+      result = await verify({ root, base: typeof flags.base === 'string' ? flags.base : undefined, skipCommands: flags['no-run'] === true })
+    } catch (err) {
+      io.out(`verify: ${printable(err.message)}`)
+      return 2
+    }
+    io.out(flags.json === true ? printableBlock(JSON.stringify(result, null, 2)) : printableBlock(renderVerify(result)))
+    return verifyExitCode(result.verdict)
   }
 
   if (command === 'review-depth') {

@@ -21,6 +21,9 @@
     "orchestration",
     "git-worktree"
   ],
+  "bin": {
+    "fleetmates": "scripts/cli.mjs"
+  },
   "files": [
     ".claude-plugin/",
     "agents/",

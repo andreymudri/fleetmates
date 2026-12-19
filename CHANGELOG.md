@@ -4,6 +4,12 @@
 
 ### Added
 
+- `verify`: a standalone check for any git repository, with no run, plan or manifest. It runs the
+  project's own command checks (from `fleetmates.gate.json`, or inferred for npm, Cargo, Go and
+  pytest projects) on the work tree, and fails a change that is empty, switches a test off or
+  deletes a test file. Deterministic: no model is called. `package.json` now declares a
+  `fleetmates` bin, so `npx fleetmates verify` works where the package is installed.
+
 - An inline Stop guard. An Acceptance entry that ends with `run: \`<command>\`` is checkable:
   `acceptance --entry <An> --check` runs the command from the committed plan and keeps a receipt
   with the exit code and a fingerprint of the working tree. `inline-bind --run <id> --plan <path>`
