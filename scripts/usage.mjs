@@ -19,8 +19,20 @@ import { printable } from './reviews.mjs'
 // drive letter, and a colon cannot appear in a Windows filename at all. Leaving it in produced a
 // slug like `D:-fake-project`, naming a directory that can never exist there — so the lookup
 // could not fail in any way a reader would recognise as "wrong slug".
+//
+// Every other character outside A-Z, a-z and 0-9 is replaced too, and a name longer than 200 is cut
+// there and given a hash of the original path. Replacing separators alone made `usage` report a
+// missing store for any project with a dot, an underscore or a space in its path. Both rules were
+// read off the directories Claude Code 2.1.355 creates; they are not documented, so a later version
+// can change them.
+const SLUG_MAX = 200
 export function projectSlug(root) {
-  return String(root).replace(/[/\\:]/g, '-')
+  const text = String(root)
+  const slug = text.replace(/[^A-Za-z0-9]/g, '-')
+  if (slug.length <= SLUG_MAX) return slug
+  let hash = 0
+  for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0
+  return `${slug.slice(0, SLUG_MAX)}-${Math.abs(hash).toString(36)}`
 }
 
 // `prefix` is the MINIMUM context observed, not the first message's. A minimum cannot be inflated
@@ -33,8 +45,12 @@ export function projectSlug(root) {
 // three-block message three times, and the cost priced from these totals came out about double.
 // The last line of an id wins, because a line written mid-stream can carry a smaller output count.
 // A record with no id cannot be matched to another, so it counts on its own.
+//
+// `prefixRead` is how much of the cache reads was prefix: per turn, the prefix or that turn's cache
+// reads, whichever is smaller. Multiplying the prefix by every turn counted the turns that wrote the
+// prefix to the cache or sent it as fresh input, and printed shares above 100%.
 export function summarizeTranscript(records) {
-  const totals = { turns: 0, prefix: 0, peak: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+  const totals = { turns: 0, prefix: 0, prefixRead: 0, peak: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
   const usages = []
   const byId = new Map()
   for (const record of records) {
@@ -61,6 +77,7 @@ export function summarizeTranscript(records) {
     if (context > totals.peak) totals.peak = context
   }
   totals.prefix = min ?? 0
+  for (const usage of usages) totals.prefixRead += Math.min(totals.prefix, usage.cache_read_input_tokens ?? 0)
   return totals
 }
 
@@ -192,6 +209,9 @@ export function renderUsage(report) {
 
   const prefixTurns = agents.reduce((sum, a) => sum + (a.prefix ?? 0) * (a.turns ?? 0), 0)
   const cacheRead = agents.reduce((sum, a) => sum + (a.cacheRead ?? 0), 0)
+  // A row without `prefixRead` gets the most it could have been, so it cannot pass 100% either.
+  const prefixRead = agents.reduce((sum, a) => sum
+    + (a.prefixRead ?? Math.min((a.prefix ?? 0) * (a.turns ?? 0), a.cacheRead ?? 0)), 0)
   const totalRow = [
     'TOTAL', '',
     n(agents.reduce((s, a) => s + (a.turns ?? 0), 0)), '',
@@ -239,7 +259,7 @@ export function renderUsage(report) {
   // printing NaN or Infinity in the one line a reader takes a decision from is worse than saying
   // the question has no answer here.
   lines.push(cacheRead > 0
-    ? `fixed prefix = ${Math.round(prefixTurns / cacheRead * 100)}% of all cache reads`
+    ? `fixed prefix = ${Math.round(prefixRead / cacheRead * 100)}% of all cache reads`
     : 'fixed prefix = n/a (no cache reads recorded)')
 
   if (hasShare) {

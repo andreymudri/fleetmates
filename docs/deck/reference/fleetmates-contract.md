@@ -431,8 +431,8 @@ export function printableBlock(value)  // reviews.mjs:68
   `.fleetmates/index/` keyed by worktree path (state.mjs:407-497). The only link to Claude Code
   sessions is `usage`, which reads the harness transcript store
   `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<projectSlug(root)>/<session-id>/subagents/agent-<id>.jsonl`
-  and `.meta.json` (usage-store.mjs:3-10; cli.mjs:4673-4681). `projectSlug` replaces `/`, `\`, `:`
-  with `-` (usage.mjs:22-24). Without `--session` it picks the newest session dir that has a
+  and `.meta.json` (usage-store.mjs:3-10; cli.mjs:4673-4681). `projectSlug` replaces every
+  character outside `A-Za-z0-9` with `-`, and cuts and hashes a name over 200 characters (usage.mjs). Without `--session` it picks the newest session dir that has a
   `subagents/` dir (usage-store.mjs:45-77). This layout is explicitly "HARNESS-INTERNAL AND NOT A
   PUBLIC API" (usage-store.mjs:3).
   Headless sessions map task to `sessionId` in `sessions/<taskId>.json`.

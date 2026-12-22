@@ -73,6 +73,30 @@ test('a failing run prints the failure and still prints the summary', async () =
   assert.match(out, /FAILED/)
 })
 
+const failureOf = async (cause) => collect([
+  { type: 'test:fail', data: { name: 'breaks', details: { error: Object.assign(new Error('wrapper'), { code: 'ERR_TEST_FAILURE', cause, stack: 'Error [ERR_TEST_FAILURE]: wrapper' }) } } },
+  rootSummary({ tests: 1, failed: 1 }, false),
+])
+
+test('a failure shows the stack of what the test threw, and of its causes', async () => {
+  const inner = Object.assign(new Error('inner'), { stack: 'Error: inner\n    at in.mjs:2:2' })
+  const out = await failureOf(Object.assign(new TypeError('outer', { cause: inner }), { stack: 'TypeError: outer\n    at out.mjs:1:1' }))
+  assert.match(out, /TypeError: outer\n    at out\.mjs:1:1\ncaused by: Error: inner\n    at in\.mjs:2:2/)
+  assert.doesNotMatch(out, /ERR_TEST_FAILURE/)
+})
+
+test('a failure whose cause is not an error still says what it was', async () => {
+  assert.match(await failureOf('test timed out after 5ms'), /ERR_TEST_FAILURE\]: wrapper/)
+  assert.match(await failureOf({ reason: 'thrown object' }), /reason: 'thrown object'/)
+  assert.match(await failureOf(null), /null/)
+})
+
+test('a cause that points back at itself does not hang the reporter', { timeout: 5000 }, async () => {
+  const loop = Object.assign(new Error('loop'), { stack: 'Error: loop' })
+  loop.cause = loop
+  assert.equal((await failureOf(loop)).match(/Error: loop/g).length, 1)
+})
+
 test('stderr and stdout pass through with their layout intact', async () => {
   const out = await collect([
     { type: 'test:stderr', data: { message: 'a real warning\n' } },
@@ -136,6 +160,7 @@ test('the reporter drives a real run and preserves exit codes', async () => {
     const bad = run(red)
     assert.equal(bad.status, 1)
     assert.match(bad.stdout, /✖/)
+    assert.match(bad.stdout, /Error: nope\n\s+at .*red\.test\.mjs:2/, 'the failing line must be in the output')
     assert.match(bad.stdout, /1 fail/)
   } finally {
     await rm(dir, { recursive: true, force: true })
