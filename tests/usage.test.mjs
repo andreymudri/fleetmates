@@ -21,6 +21,35 @@ test('projectSlug replaces both separator kinds and the drive colon', () => {
   assert.doesNotMatch(projectSlug('D:\\a\\b'), /:/, 'a slug with a colon is not a legal Windows directory name')
 })
 
+// Names Claude Code 2.1.355 really created for these kinds of path.
+test('projectSlug replaces every character that is not a letter or a digit', () => {
+  assert.equal(projectSlug('/home/u/my_app.web v2'), '-home-u-my-app-web-v2')
+  assert.equal(projectSlug('/home/u/acé日 (x)+~'), '-home-u-ac----x---')
+})
+
+test('projectSlug cuts a long name at 200 and appends the hash of the original path', () => {
+  assert.equal(projectSlug(`/${'a'.repeat(199)}`), `-${'a'.repeat(199)}`, 'a name of exactly 200 is kept whole')
+  const slug = projectSlug(`/${'a'.repeat(200)}`)
+  assert.match(slug, /^-a{199}-[0-9a-z]+$/)
+  assert.notEqual(slug, projectSlug(`_${'a'.repeat(200)}`), 'the hash is of the path, not of the replaced name')
+  assert.equal(projectSlug('ab'.repeat(101)), `${'ab'.repeat(100)}-o63ekl`)
+})
+
+test('the prefix share counts only prefix that was read from the cache', () => {
+  const written = usageRecord({ input_tokens: 1, cache_creation_input_tokens: 5000 })
+  const read = usageRecord({ input_tokens: 1, cache_read_input_tokens: 5000 })
+  const t = summarizeTranscript([written, read])
+  assert.equal(t.prefix, 5001)
+  assert.equal(t.prefixRead, 5000, 'the turn that wrote the prefix read none of it')
+  assert.match(renderUsage({ agents: [t] }), /fixed prefix = 100% of all cache reads/)
+  const grown = usageRecord({ input_tokens: 1, cache_read_input_tokens: 15000 })
+  assert.match(renderUsage({ agents: [summarizeTranscript([written, read, grown])] }), /fixed prefix = 50% of all cache reads/)
+})
+
+test('a row without prefixRead cannot push the share past 100%', () => {
+  assert.match(renderUsage({ agents: [{ turns: 3, prefix: 100, cacheRead: 150 }] }), /fixed prefix = 100% of all/)
+})
+
 // Claude Code writes one transcript line per content block of an assistant message, and every one
 // of those lines repeats the message's id and its whole usage. Summing per line counted a
 // three-block message three times, which doubled the cost the report prices from these totals.
