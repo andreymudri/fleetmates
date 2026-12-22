@@ -110,7 +110,7 @@ export function renderRunSummary(runId, phaseResults = []) {
   // for the same reason and it is the only thing wrapping it. `cli.mjs` prints this block
   // unwrapped, so with this `printable` removed a control byte in `--run` reaches stdout inside
   // a line an operator reads as this CLI's own verdict. Two tests hold it: the run id row in the
-  // sanitising table in `tests/cli.test.mjs` and the `renderRunSummary` unit test beside it.
+  // sanitising table in `tests/cli-reviews.test.mjs` and the `renderRunSummary` unit test beside it.
   const lines = [`run ${printable(runId)} — every verdict below was recomputed from git just now, not read from a record`]
 
   for (const entry of phaseResults) {

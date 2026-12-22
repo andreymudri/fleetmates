@@ -196,9 +196,15 @@ Seeing what is actually there:
   recorded for each, and exits 1 while an entry has none or failed. With
   `--entry <An> (--pass | --fail) --note <text>` it records the evidence for one entry, with the
   current commit and who recorded it. It runs nothing. The evidence is declared by the session
-  that did the work: `finish` prints the same list and its verdict does not read it
+  that did the work: `finish` prints the same list and its verdict does not read it. With
+  `--entry <An> --check` it runs the command the committed entry ends with (`run: \`<command>\``)
+  and records its exit code, keeping a receipt the inline Stop guard reads
+- `inline-bind --run <id> --plan <path> [--session <id>]` — binds this session to an inline run:
+  the Stop hook then holds a stop, once per turn, while a checkable Acceptance entry of the plan
+  as committed at bind time has no passing receipt on the current tree
 - `review-depth [--base <branch>]` — measures the branch's diff and suggests `tests-only`,
-  `two-lenses` or `all-lenses` for the final review. Advisory: it exits 0 whatever it suggests and
+  `two-lenses`, `with-security` (a changed path names auth, payments, migrations or similar) or
+  `all-lenses` for the final review. Advisory: it exits 0 whatever it suggests and
   no gate reads it
 - `digest --run <id>` — the compact fleet status board
 
