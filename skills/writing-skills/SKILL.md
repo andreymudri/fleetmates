@@ -33,8 +33,8 @@ on every skill under `skills/` — get them wrong and the suite fails, not just 
   declare `name: writing-skills`.
 - **`description` starts with `Use when`.** It states triggering conditions, not what the
   skill does — see "Write the description as a trigger" below.
-- **Every CLI subcommand named in the body must actually exist.** Only `init-run`, `gate`,
-  `digest`, `claim`, `unclaim`, and `workflow` are real subcommands of the CLI entrypoint.
+- **Every CLI subcommand named in the body must actually exist.** Run
+  `node "<fleetmates root>/scripts/cli.mjs"` with no arguments to print the current list.
   Naming a subcommand that doesn't exist fails the suite, not just the reader.
 - **Every `tm-*` agent named in the body must actually exist.** Only `tm-implementer`,
   `tm-reviewer`, and `tm-integrator` exist under `agents/`.

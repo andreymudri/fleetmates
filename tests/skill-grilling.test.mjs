@@ -71,6 +71,14 @@ test('requires fact-finding in the repo instead of asking what can be looked up'
   assert.match(b, /Never hand the user a lookup/i)
 })
 
+// Pins the words, not the behaviour: whether an interviewer really checked a source is not visible here.
+test('treats a fact from outside the repository as a lookup with a named source', async () => {
+  const b = await body()
+  assert.match(b, /A fact from outside the repository, such as what a library supports, is a lookup too: see `reference\/asking\.md`/)
+  assert.match(b, /state the answer with where you read it and for which version/)
+  assert.match(b, /rests on a fact you could not check says so in that description/)
+})
+
 test('keeps an open-questions ledger with resolved, open and deferred buckets', async () => {
   const b = await body()
   assert.match(b, /open-questions ledger/i)

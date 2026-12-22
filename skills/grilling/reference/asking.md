@@ -18,3 +18,12 @@ declared for the user's own words; the prompt already offers one.
 
 Where the orchestrator has no `AskUserQuestion` tool, offer the options as a numbered list and
 read the user's pick, marking the recommended one the same way.
+
+## Facts from outside the repository
+
+What a library supports, what a flag does, a limit or a price is a lookup, not a question and not
+something you remember. Read the installed version's source, types or `--help`, then its official
+docs, and state the answer with where you read it and for which version. An option whose
+description rests on a fact you could not check says so in that description, because the user is
+choosing on it. Nothing enforces this: a remembered fact reads the same as a checked one unless
+you name the source.

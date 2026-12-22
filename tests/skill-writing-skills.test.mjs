@@ -28,6 +28,14 @@ test('the skill states the name-matches-folder rule', async () => {
   assert.match(await skillBody(), /folder|directory/i)
 })
 
+// The skill used to enumerate six subcommands as the only real ones long after the CLI had grown
+// past them. It must point at the CLI's own list; this cannot see a list written in other words.
+test('the skill points at the CLI usage instead of enumerating subcommands', async () => {
+  const body = (await skillBody()).replace(/\s+/g, ' ')
+  assert.match(body, /Run `node "<fleetmates root>\/scripts\/cli\.mjs"` with no arguments to print the current list\./)
+  assert.doesNotMatch(body, /are real subcommands/)
+})
+
 test('carries upstream attribution', async () => {
   assert.match(await skillBody(), /Adapted from the MIT-licensed superpowers plugin/)
 })

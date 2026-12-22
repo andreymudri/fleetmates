@@ -22,6 +22,18 @@
   payments, billing, webhooks, migrations, crypto or a `.env` file lifts a small or medium diff to
   the new `with-security` suggestion (correctness, security and tests). Its JSON gains `risky`,
   the matched paths. It stays advisory.
+- Implementers look up how a library, tool or service behaves in the installed version or its
+  official docs, fetched with `curl` when the tool is not installed, and mark what they could not
+  check as unverified. They end `summary` with an
+  `Assumptions:` line naming the defaults, placeholders and skipped cases they chose. Both rules are
+  in `tm-implementer` and in every brief; no gate check reads either.
+- `grilling` treats a fact from outside the repository as a lookup with a named source.
+- `tm-reviewer` shows one finding with enough evidence to report and one to drop.
+
+### Fixed
+
+- `writing-skills` listed six CLI subcommands as the only real ones. It now points at the usage
+  text the CLI prints.
 
 ## v2.13.0
 
