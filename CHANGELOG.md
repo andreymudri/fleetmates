@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.14.0
 
 ### Added
 
@@ -34,6 +34,13 @@
 
 - `writing-skills` listed six CLI subcommands as the only real ones. It now points at the usage
   text the CLI prints.
+- `usage` finds the sessions of a project whose path has a space, a dot, an underscore or another
+  special character, or whose folder name is longer than 200 characters. It follows the names
+  Claude Code 2.1.355 creates, which are not documented and can change.
+- The "fixed prefix" share in `usage` counts only prefix that was read from the cache, so it no
+  longer exceeds 100%. Shares are lower than before for a session where a turn wrote its prefix.
+- The quiet reporter prints the stack of what a failing test threw, and of its causes, instead of
+  node's wrapper, which has no frames.
 
 ## v2.13.0
 
