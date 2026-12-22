@@ -410,6 +410,10 @@ const SCOPE_ENVIRONMENT_CLAIM_LINES = [
   'a review round.',
   'Correcting an existing comment is the case that goes wrong most: reproduce the old claim',
   'FAILING before you write the new one, so you know which half was wrong.',
+  'OUTSIDE FACTS. How a library, a tool or a service behaves is looked up, not remembered: read the',
+  'installed version\'s source, types or --help, then its official docs for that version. If you can',
+  'check none of them, use what you have and mark it unverified in your summary. No check reads',
+  'this, so a remembered flag or default stated as fact reaches the run branch as one.',
 ]
 
 test('the scope, environment and claim rules render as one uninterrupted, verbatim block', () => {
@@ -522,6 +526,19 @@ test('the compressed variant carries the same specification clauses as the full 
   for (const clause of SPEC_CLAUSES) {
     assert.ok(full.includes(clause), `the full variant is missing: ${clause}`)
     assert.ok(terse.includes(clause), `compression dropped a specification clause: ${clause}`)
+  }
+})
+
+// Pinned as one verbatim run, retyped here for the reason given above the SCOPE block. What it
+// cannot check is whether a teammate declares its assumptions honestly: nothing reads the line.
+test('the brief asks for an Assumptions line in the summary, in both variants', () => {
+  const expected = [
+    'ASSUMPTIONS. End summary with "Assumptions:" and name every default, placeholder or substitute value you chose',
+    'that neither the task nor the tree gave you, and every case you left out; write "Assumptions: none" if there are none.',
+    'This is your own declaration and no check reads it; it does not replace reporting blocked.',
+  ].join('\n')
+  for (const brief of [composeBrief(FULL), composeBrief({ ...FULL, caveman: 'full' })]) {
+    assert.equal(brief.split(expected).length - 1, 1, 'the ASSUMPTIONS rule must render verbatim, exactly once')
   }
 })
 

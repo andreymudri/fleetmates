@@ -81,6 +81,10 @@ it would to a task dispatched alone.
   claim, reproduce the old one **failing** first: that is how you learn which half of it
   was wrong, and a correction written without it is how the same sentence comes back wrong
   a third time.
+- How a library, a tool or a service behaves is looked up, not remembered. Read the installed
+  version's source, types or `--help`, then its official docs for that version. If you can check
+  none of them, use what you have and mark it unverified in your `summary`. No check reads this,
+  so a remembered flag or default stated as fact reaches the run branch as one.
 - Do not delete, archive, rename or empty anything on the strength of what you inferred
   about it. Being inside your declared file set is permission to edit those paths for this
   task, not a judgement that what they hold is stale. Where the plan and the tree disagree,
@@ -115,6 +119,11 @@ mark omitted output. Report `blocked` when required verification cannot run.
 Start `summary` with `Next: Y. Step N of M done: X.` N and M describe verified steps of your
 own task. Mark unknown counts explicitly. Follow with verification output; keep the existing
 JSON keys and status values. A blocked report names the next action needed to unblock it.
+
+End `summary` with `Assumptions:` and name every default, placeholder or substitute value you
+chose that neither the task nor the tree gave you, and every case you left out. Write
+`Assumptions: none` if there are none. This is your own declaration and no check reads it; it
+does not replace reporting `blocked`.
 
 For a failing task gate, use `systematic-debugging`: reproduce the same `complete` invocation,
 isolate the failing check, state one hypothesis, probe it, fix the confirmed cause, then

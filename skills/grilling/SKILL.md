@@ -75,8 +75,8 @@ If the repository, the docs or the git history can answer it, go read them and s
 found: "the gate config already has a `checks` array, so I am assuming the new check is a
 fourth entry, not a new file." Only ask what genuinely lives in the user's head — intent,
 priorities, constraints you cannot observe, what "good" looks like. Never hand the user a
-lookup you could have done; each one spends a round and teaches them that answering you is
-expensive.
+lookup you could have done; each one costs a round. A fact from outside the repository, such as
+what a library supports, is a lookup too: see `reference/asking.md`.
 
 ## The open-questions ledger
 
