@@ -131,11 +131,11 @@ test('routes worktree removal through the recomputed phase gate and branch delet
     // refusals as fixtures — "classifyHeadRef reports a detached HEAD as on no branch, with
     // no name", "classifyHeadRef rejects a HEAD pointing outside refs/heads/ and yields no
     // name", and "classifyHeadRef refuses a branch whose name is itself a ref path" — and three
-    // tests in `tests/cli.test.mjs` drive them through the `prune-run` command: "prune-run
+    // tests in `tests/cli-prune.test.mjs` drive them through the `prune-run` command: "prune-run
     // refuses to act on a detached HEAD rather than deriving from an unresolvable name", "the
     // three-ref plant no longer redirects the run branch: prune-run resolves the real one",
     // and "the refs/heads/HEAD plant does not make a detached HEAD look like a run branch".
-    // All six are named by test rather than by line, because `tests/cli.test.mjs`'s own header
+    // All six are named by test rather than by line, because `tests/cli-reviews.test.mjs`'s own header
     // rules line citations out: a sibling task editing either file shifts every number under
     // such a citation, so it is invalidated exactly by a merge — which is precisely when
     // nobody re-reads it. "No sibling shifts it this time" is not that property, which is why
@@ -204,7 +204,7 @@ test('says .fleetmates is kept deliberately, and the very next statement disting
     // directory-already-gone case exists to bypass — and then, inside `writePlan`, it reads
     // `.fleetmates/<runId>/plan.json` again and carries forward whatever `runBranch` was already
     // recorded there. Verified in this worktree: mutating `writePlan`'s `carried` to always be
-    // `null` turns `tests/cli.test.mjs`'s "rebuild-state keeps the recorded run branch rather
+    // `null` turns `tests/cli-liveness.test.mjs`'s "rebuild-state keeps the recorded run branch rather
     // than adopting the checkout" red — named, not numbered, for the reason given above —
     // along with exactly four other tests pinning the same carry-forward: "a base-valued
     // record is left alone rather than replaced by the current checkout", "a correct run

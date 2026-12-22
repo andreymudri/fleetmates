@@ -27,7 +27,7 @@ const GATE_RUNNER_FILE = fileURLToPath(new URL('../scripts/gate-runner.mjs', imp
 // Stands in for the installed fleetmates CLI: records each invocation, writes only what the real
 // commands write, where they write it, and follows their exit contracts. `gate-derive` prints the
 // document the real gate prints when it cannot derive run state, and exits 5 as the real one does
-// (pinned against the real gate in tests/cli.test.mjs).
+// (pinned against the real gate in tests/cli-gate.test.mjs).
 const FAKE_CLI = String.raw`
 import { appendFileSync, writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'

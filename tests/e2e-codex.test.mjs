@@ -108,7 +108,7 @@ const TURN_TIMEOUT_MS = 5 * 60_000
 
 // ---------------------------------------------------------------------------------------------
 // A throwaway git repository standing in for a run repo, mirroring `withRepo` in
-// tests/cli.test.mjs closely enough that the two suites read the same way, but kept local to this
+// tests/cli-fixtures.mjs closely enough that the two suites read the same way, but kept local to this
 // file rather than imported from a `test()`-registering module (importing a test file would
 // re-register its tests as a side effect of loading this one).
 async function withScratchRepo(fn) {

@@ -9,7 +9,7 @@ const root = new URL('..', import.meta.url)
 
 // Four hazards, and the sweep is worth having only because each of them found something the
 // others did not. A single quote and a command substitution found the shell injections in
-// `tests/gate-runner.test.mjs` and `tests/cli.test.mjs`. LENGTH found the `sun_path` limit, which
+// `tests/gate-runner.test.mjs` and the CLI tests (`tests/cli-*.test.mjs`). LENGTH found the `sun_path` limit, which
 // no hostile character reaches — a 77-byte benign TMPDIR reproduces it. A SPACE found a `file://`
 // URL built by hand, which failed as a JSON parse error three tests away from its cause. Dropping
 // any one of them would have left one of those four classes unmeasured, which is why this asserts

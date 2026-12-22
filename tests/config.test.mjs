@@ -963,7 +963,7 @@ test('a shape-invalid enforcement key in the local layer still reports the enfor
 test('loadGateConfig is left alone: it is still the plain reader', async () => {
   // The decision this tripwire was set to force has since been re-made, deliberately: `gate`,
   // `complete` and `fix` now validate the manifest and exit 2 naming the file (see the
-  // manifest tests in tests/cli.test.mjs). The validation lives at the CONSUMER, in
+  // manifest tests in tests/cli-gate.test.mjs). The validation lives at the CONSUMER, in
   // scripts/cli.mjs, not in here — `loadGateConfig` is also the plain reader `self-gate` and
   // tests/gate-config.test.mjs use to read a manifest as written, and those callers want the
   // bytes, not a verdict on them. So the boundary this test guards still stands, for a reason

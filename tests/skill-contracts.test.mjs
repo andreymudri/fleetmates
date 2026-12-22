@@ -600,7 +600,7 @@ test('phase-gate documents the real fix invocation and its exit-code contract', 
 // could not be read"); the other two documented codes (0 and 2) are pinned by `decideFix`'s own
 // unit tests and by the derived-context / gateConfig plumbing elsewhere, but nothing previously
 // ran `fix` through the CLI itself to pin exit 1. Invoking `runCli` directly, the same pattern
-// `tests/cli.test.mjs` uses, so a rename of either `return 1` in scripts/cli.mjs's `fix` handler
+// the `tests/cli-*.test.mjs` files use, so a rename of either `return 1` in scripts/cli.mjs's `fix` handler
 // breaks this test rather than only the prose.
 test('the CLI actually exits 1 for both causes phase-gate documents under exit 1 for fix', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'tm-skill-fix-'))
