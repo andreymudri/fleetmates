@@ -538,13 +538,16 @@ test('the implementer looks up outside facts and marks the ones it could not che
     label: 'implementer outside facts',
     claim: /^How a library, a tool or a service behaves is looked up, not remembered\.$/,
     then: /^Read the installed version's source, types or --help, then its official docs for that version\.$/,
-    subject: /\bremembered\b|\bofficial docs\b|\bmark it unverified\b/i,
+    subject: /\bremembered\b|\bofficial docs\b|\bcurl\b|\bmark it unverified\b/i,
     allow: [
+      /^If the tool is not installed, fetch those docs with curl; try before you say you have no network\.$/,
       /^If you can check none of them, use what you have and mark it unverified in your summary\.$/,
       /^No check reads this, so a remembered flag or default stated as fact reaches the run branch as one\.$/,
     ],
   })
-  assertBlockStatementCount(hit, 4, 'the outside-facts bullet must hold exactly its four sentences')
+  // The claim above only tolerates this sentence. Haiku implementers looked nothing up without it (0 of 3 runs with the docs named alone, 6 of 6 with this).
+  assertStatement(doc.section('Hard rules'), /^If the tool is not installed, fetch those docs with curl; try before you say you have no network\.$/, 'implementer fetches docs for a missing tool')
+  assertBlockStatementCount(hit, 5, 'the outside-facts bullet must hold exactly its five sentences')
 })
 
 test('the implementer ends its summary with the assumptions it made', async () => {

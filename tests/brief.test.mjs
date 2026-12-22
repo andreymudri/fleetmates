@@ -411,9 +411,10 @@ const SCOPE_ENVIRONMENT_CLAIM_LINES = [
   'Correcting an existing comment is the case that goes wrong most: reproduce the old claim',
   'FAILING before you write the new one, so you know which half was wrong.',
   'OUTSIDE FACTS. How a library, a tool or a service behaves is looked up, not remembered: read the',
-  'installed version\'s source, types or --help, then its official docs for that version. If you can',
-  'check none of them, use what you have and mark it unverified in your summary. No check reads',
-  'this, so a remembered flag or default stated as fact reaches the run branch as one.',
+  'installed version\'s source, types or --help, then its official docs for that version. If the tool is',
+  'not installed, fetch those docs with curl; try before you say you have no network. If you can check',
+  'none of them, use what you have and mark it unverified in your summary. No check reads this, so a',
+  'remembered flag or default stated as fact reaches the run branch as one.',
 ]
 
 test('the scope, environment and claim rules render as one uninterrupted, verbatim block', () => {

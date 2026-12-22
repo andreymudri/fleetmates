@@ -82,9 +82,10 @@ it would to a task dispatched alone.
   was wrong, and a correction written without it is how the same sentence comes back wrong
   a third time.
 - How a library, a tool or a service behaves is looked up, not remembered. Read the installed
-  version's source, types or `--help`, then its official docs for that version. If you can check
-  none of them, use what you have and mark it unverified in your `summary`. No check reads this,
-  so a remembered flag or default stated as fact reaches the run branch as one.
+  version's source, types or `--help`, then its official docs for that version. If the tool is
+  not installed, fetch those docs with `curl`; try before you say you have no network. If you can
+  check none of them, use what you have and mark it unverified in your `summary`. No check reads
+  this, so a remembered flag or default stated as fact reaches the run branch as one.
 - Do not delete, archive, rename or empty anything on the strength of what you inferred
   about it. Being inside your declared file set is permission to edit those paths for this
   task, not a judgement that what they hold is stale. Where the plan and the tree disagree,

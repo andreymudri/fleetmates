@@ -23,7 +23,8 @@
   the new `with-security` suggestion (correctness, security and tests). Its JSON gains `risky`,
   the matched paths. It stays advisory.
 - Implementers look up how a library, tool or service behaves in the installed version or its
-  official docs, and mark what they could not check as unverified. They end `summary` with an
+  official docs, fetched with `curl` when the tool is not installed, and mark what they could not
+  check as unverified. They end `summary` with an
   `Assumptions:` line naming the defaults, placeholders and skipped cases they chose. Both rules are
   in `tm-implementer` and in every brief; no gate check reads either.
 - `grilling` treats a fact from outside the repository as a lookup with a named source.
