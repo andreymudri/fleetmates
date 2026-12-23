@@ -65,6 +65,22 @@ fleetmates already has. A DeepSeek model through Claude Code's Anthropic-compati
 counts as a separate row. Every harness gets the same prompt, the same checkout, the same time
 limit and no fleetmates hooks, so the benchmark measures the harness and not fleetmates.
 
+The pilot compares harnesses, not models: one model is held fixed wherever a harness accepts it, so
+a difference in false completions can be put down to the harness. A harness that cannot run that
+model runs its closest available one and its row is marked as not comparable.
+
+Which harness can run which model (checked 2026-12-23):
+
+| Harness | DeepSeek V4 Pro | How | Notes |
+|---|---|---|---|
+| Claude Code | yes | Anthropic-compatible endpoint, `ANTHROPIC_BASE_URL` (see `docs/reference/deepseek.md`) | `opus` maps to `deepseek-v4-pro` |
+| Codex CLI | yes | `[model_providers.deepseek]`, `wire_api = "responses"`, Codex 0.164 or later ([DeepSeek guide](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/)) | needs a model catalog file |
+| OpenCode | yes | DeepSeek provider ([DeepSeek guide](https://api-docs.deepseek.com/quick_start/agent_integrations/opencode)) | |
+| Cursor CLI | no | Uses the models of the Cursor account; no own-key or custom endpoint found for the CLI | marked separately |
+
+DeepSeek V4 Pro is the fixed model for the pilot: three of the four harnesses accept it, and it is
+the cheapest model they share.
+
 ## Claim detection
 
 The weakest part of the design. First version: a fixed rule set over the agent's final message
@@ -81,5 +97,4 @@ audited.
 
 ## Open questions
 
-- Where the harness itself verifies (some run tests before finishing), is the benchmark measuring
-  the model or the harness? Proposed: the pair, reported as such.
+- Decided 2026-12-23: the pilot measures the harness, with the model held fixed where possible.
