@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { inspect } from 'node:util'
 import { printable, printableBlock } from './reviews.mjs'
 
 // A test reporter that prints failures and one summary line, and nothing else.
@@ -23,9 +24,28 @@ import { printable, printableBlock } from './reviews.mjs'
 
 // Failure detail is never shortened. See above: the success path is where the noise is, so
 // there is nothing to gain by abbreviating a stack and a diagnostic to lose by doing it.
+//
+// The runner hands over an ERR_TEST_FAILURE wrapper whose own stack is one line with no frames. What
+// the test threw is its `cause`, and that can have a cause of its own, so the chain is followed. A
+// string cause, such as a timeout, is already the wrapper's message.
+function describeError(error) {
+  let current = error
+  if (current?.code === 'ERR_TEST_FAILURE' && current.cause !== undefined && typeof current.cause !== 'string') {
+    current = current.cause
+  }
+  const parts = []
+  const seen = new Set()
+  while (current !== null && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current)
+    parts.push(current.stack ?? current.message ?? inspect(current))
+    current = current.cause
+  }
+  if (parts.length === 0 || (current !== undefined && !seen.has(current))) parts.push(String(current))
+  return parts.join('\ncaused by: ')
+}
+
 function renderFailure(data) {
-  const error = data.details?.error
-  const body = error?.stack ?? error?.message ?? String(error)
+  const body = describeError(data.details?.error)
   // Neutralised, because BOTH halves are attacker-authored: a test's name and its thrown error are
   // whatever the test file says. Raw, a stack carrying SGR 8 (conceal) rendered the authoritative
   // summary line invisible, and a U+2028 in a name drew a standalone line that read like a green

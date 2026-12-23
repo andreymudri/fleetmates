@@ -530,6 +530,52 @@ test('the implementer must back every behavioural claim with a command it ran', 
   )
 })
 
+// Outside facts and assumptions. Both blocks are counted for the reason given at
+// `assertBlockStatementCount`: an appended exception changes the count whatever words it uses.
+test('the implementer looks up outside facts and marks the ones it could not check', async () => {
+  const { doc } = await agent('tm-implementer.md')
+  const hit = assertClaim(doc.section('Hard rules'), {
+    label: 'implementer outside facts',
+    claim: /^How a library, a tool or a service behaves is looked up, not remembered\.$/,
+    then: /^Read the installed version's source, types or --help, then its official docs for that version\.$/,
+    subject: /\bremembered\b|\bofficial docs\b|\bcurl\b|\bmark it unverified\b/i,
+    allow: [
+      /^If the tool is not installed, fetch those docs with curl; try before you say you have no network\.$/,
+      /^If you can check none of them, use what you have and mark it unverified in your summary\.$/,
+      /^No check reads this, so a remembered flag or default stated as fact reaches the run branch as one\.$/,
+    ],
+  })
+  // The claim above only tolerates this sentence. Haiku implementers looked nothing up without it (0 of 3 runs with the docs named alone, 6 of 6 with this).
+  assertStatement(doc.section('Hard rules'), /^If the tool is not installed, fetch those docs with curl; try before you say you have no network\.$/, 'implementer fetches docs for a missing tool')
+  assertBlockStatementCount(hit, 5, 'the outside-facts bullet must hold exactly its five sentences')
+})
+
+test('the implementer ends its summary with the assumptions it made', async () => {
+  const { doc } = await agent('tm-implementer.md')
+  const hit = assertClaim(doc.section('Evidence and handoff'), {
+    label: 'implementer assumptions',
+    claim: /^End summary with Assumptions: and name every default, placeholder or substitute value you chose that neither the task nor the tree gave you, and every case you left out\.$/,
+    then: /^Write Assumptions: none if there are none\.$/,
+    subject: /\bassumptions?\b|\bplaceholder\b/i,
+  })
+  assertBlockStatementCount(hit, 3, 'the assumptions paragraph must hold exactly its three sentences')
+})
+
+// The example is what a reviewer copies, so it must satisfy the rules above it: the finding keys of
+// the return shape, a severity the gate knows, and a command with its output in failureScenario.
+test('the reviewer card shows one reportable finding with its evidence and one to drop', async () => {
+  const { doc } = await agent('tm-reviewer.md')
+  const section = doc.section('A finding to report, and one to drop')
+  assert.equal(section.code.length, 1, 'exactly one finding is shown as copyable JSON')
+  const example = JSON.parse(section.code[0].code)
+  const shape = JSON.parse(assertCode(doc.section('Return value'), /"stamp"/, 'return shape').code)
+  assert.deepEqual(Object.keys(example), Object.keys(shape.findings[0]))
+  assert.ok(['high', 'medium', 'low'].includes(example.severity))
+  assert.match(example.failureScenario, /^Ran: .+ Printed .+, expected .+/)
+  assertStatement(section, /^They show how much evidence a finding carries, not what to look for\.$/, 'the examples must not steer the review')
+  assertStatement(section, /^It names no input, no wrong result and nothing that was run\.$/, 'the dropped finding must say why')
+})
+
 // Same gap, same fix: "Where a path is obviously dead weight, removing it is a courtesy to the
 // next teammate." reads as an exception carved out for exactly the case the bullet forbids.
 // `dead weight`, `courtesy` and `next teammate` do not appear anywhere else in Hard rules.

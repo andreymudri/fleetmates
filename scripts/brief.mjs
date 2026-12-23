@@ -336,6 +336,11 @@ const claimRules = () => [
   'a review round.',
   'Correcting an existing comment is the case that goes wrong most: reproduce the old claim',
   'FAILING before you write the new one, so you know which half was wrong.',
+  'OUTSIDE FACTS. How a library, a tool or a service behaves is looked up, not remembered: read the',
+  'installed version\'s source, types or --help, then its official docs for that version. If the tool is',
+  'not installed, fetch those docs with curl; try before you say you have no network. If you can check',
+  'none of them, use what you have and mark it unverified in your summary. No check reads this, so a',
+  'remembered flag or default stated as fact reaches the run branch as one.',
   '',
 ]
 
@@ -360,6 +365,9 @@ const handoffRules = () => [
   'Keep output verbatim, redact secrets, and mark omitted output explicitly. If a check cannot run, report blocked.',
   'Start summary with "Next: Y. Step N of M done: X." Use known step counts; mark unknown counts explicitly.',
   'Keep the existing result JSON keys and status values. Put verification output after the report in summary.',
+  'ASSUMPTIONS. End summary with "Assumptions:" and name every default, placeholder or substitute value you chose',
+  'that neither the task nor the tree gave you, and every case you left out; write "Assumptions: none" if there are none.',
+  'This is your own declaration and no check reads it; it does not replace reporting blocked.',
   'GATE FAILURE. Use systematic-debugging: reproduce, isolate, state one hypothesis, probe it, fix the confirmed cause,',
   'then re-run the same complete command. Respect its exit-code contract; do not widen ownership or weaken checks.',
   '',

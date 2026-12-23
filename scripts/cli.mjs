@@ -1501,7 +1501,7 @@ const TASK_SCOPED_KINDS = new Set(['fileset', 'merge'])
 //
 // THE RULE IS NOT ENFORCED BY THIS COMMENT. It is enforced by `writePlan`, which is the only
 // function in this file that writes plan.json, and — for the specific mistake that caused those
-// regressions, a second writer added inline — by the source scan in tests/cli.test.mjs. That scan
+// regressions, a second writer added inline — by the source scan in tests/cli-liveness.test.mjs. That scan
 // is a tripwire for one spelling, not a proof; read what it is worth at `writePlan` below before
 // relying on it.
 // This paragraph used to end "there is no exception anywhere", and that sentence was false in
@@ -1594,7 +1594,7 @@ async function rememberRunBranch(root, runId, runBranch, baseBranch) {
 //     check failed carrying that same reason.
 //
 // `Object.hasOwn(r, 'pairs')` is the whole discriminator, and it is the single word between a
-// teammate being blocked and being waved through. `tests/cli.test.mjs` drives a REAL merge
+// teammate being blocked and being waved through. `tests/cli-gate.test.mjs` drives a REAL merge
 // conflict through this function for that reason: before it did, every one of the suite's
 // invocations saw `merge: pass`, so deleting this predicate shipped green while turning an
 // unmergeable branch from blocked into allowed.
@@ -4210,7 +4210,7 @@ export async function runCli(argv, io = { out: console.log }) {
     // refusing the id at the door would not stop `digest` or `collect-reviews` from being handed
     // one — it would only remove the route the SANITISED_SITES rows use to prove those commands
     // escape what they are handed. Tried, and it turned six of those rows red while closing no
-    // hazard; see `tests/cli.test.mjs`, the `renderDigest` header row, for the same argument in
+    // hazard; see `tests/cli-reviews.test.mjs`, the `renderDigest` header row, for the same argument in
     // the place it was first written.
     const runRefusal = idRefusal('--run', runId, { nested: true, maxBytes: MAX_RUN_ID_BYTES })
     if (runRefusal) { io.out(runRefusal); return 2 }
@@ -4265,7 +4265,7 @@ export async function runCli(argv, io = { out: console.log }) {
     // plan can currently produce an id this rejects. It stays because the ids are recorded and
     // branched on exactly as written, and a parser that ever learns a richer heading must not
     // silently start minting ids the location record cannot hold. The RULE it applies is
-    // cross-checked against the store directly in tests/cli.test.mjs, not through this loop.
+    // cross-checked against the store directly in tests/cli-liveness.test.mjs, not through this loop.
     for (const task of tasks) {
       const taskRefusal = idRefusal('--task', task.id, { nested: false, maxBytes: MAX_TASK_ID_BYTES })
       if (taskRefusal) { io.out(taskRefusal); return 2 }
@@ -6036,7 +6036,7 @@ export async function runCli(argv, io = { out: console.log }) {
       //     mid-run is never examined by ownership — measured on the same repository: the branch
       //     advanced, `ctx.runSha` did not, and ownership passed without ever naming the new
       //     commit — and `mergedParentFiles` walks that same stale range. The existing fixture at
-      //     tests/cli.test.mjs already demonstrates the consequence, by moving the run branch
+      //     tests/cli-prune.test.mjs already demonstrates the consequence, by moving the run branch
       //     backward past the integration merge and watching the phase still pass and the
       //     worktree still go. `git worktree remove --force` discards whatever is uncommitted in
       //     that worktree regardless. Irreversible, and not re-proved the way the deletion below

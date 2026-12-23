@@ -10,6 +10,10 @@
   deletes a test file. Deterministic: no model is called. `package.json` now declares a
   `fleetmates` bin, so `npx fleetmates verify` works where the package is installed.
 
+## v2.14.0
+
+### Added
+
 - An inline Stop guard. An Acceptance entry that ends with `run: \`<command>\`` is checkable:
   `acceptance --entry <An> --check` runs the command from the committed plan and keeps a receipt
   with the exit code and a fingerprint of the working tree. `inline-bind --run <id> --plan <path>`
@@ -28,6 +32,25 @@
   payments, billing, webhooks, migrations, crypto or a `.env` file lifts a small or medium diff to
   the new `with-security` suggestion (correctness, security and tests). Its JSON gains `risky`,
   the matched paths. It stays advisory.
+- Implementers look up how a library, tool or service behaves in the installed version or its
+  official docs, fetched with `curl` when the tool is not installed, and mark what they could not
+  check as unverified. They end `summary` with an
+  `Assumptions:` line naming the defaults, placeholders and skipped cases they chose. Both rules are
+  in `tm-implementer` and in every brief; no gate check reads either.
+- `grilling` treats a fact from outside the repository as a lookup with a named source.
+- `tm-reviewer` shows one finding with enough evidence to report and one to drop.
+
+### Fixed
+
+- `writing-skills` listed six CLI subcommands as the only real ones. It now points at the usage
+  text the CLI prints.
+- `usage` finds the sessions of a project whose path has a space, a dot, an underscore or another
+  special character, or whose folder name is longer than 200 characters. It follows the names
+  Claude Code 2.1.355 creates, which are not documented and can change.
+- The "fixed prefix" share in `usage` counts only prefix that was read from the cache, so it no
+  longer exceeds 100%. Shares are lower than before for a session where a turn wrote its prefix.
+- The quiet reporter prints the stack of what a failing test threw, and of its causes, instead of
+  node's wrapper, which has no frames.
 
 ## v2.13.0
 

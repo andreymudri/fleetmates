@@ -79,7 +79,7 @@ There is no `bin/` directory and no `bin` field in `package.json`.
 
 - Runner: built-in `node:test` + `node:assert/strict` (e.g. tests/digest.test.mjs:1-3).
 - Organisation: one file per module, `tests/<module>.test.mjs` (`state.test.mjs`,
-  `digest.test.mjs`, `liveness.test.mjs`, `cli.test.mjs` at 15,515 lines, ...); prose contracts in
+  `digest.test.mjs`, `liveness.test.mjs`, the CLI in `cli-*.test.mjs` with shared helpers in `cli-fixtures.mjs`, ...); prose contracts in
   `tests/skill-*.test.mjs`, `agents.test.mjs`, `skill-contracts.test.mjs` using
   `tests/md-contract.mjs`; packaging in `pack.test.mjs`, `packaging.test.mjs`, `npm-scripts.test.mjs`;
   e2e suites skip unless `FLEETMATES_E2E=1`.
@@ -431,8 +431,8 @@ export function printableBlock(value)  // reviews.mjs:68
   `.fleetmates/index/` keyed by worktree path (state.mjs:407-497). The only link to Claude Code
   sessions is `usage`, which reads the harness transcript store
   `${CLAUDE_CONFIG_DIR:-~/.claude}/projects/<projectSlug(root)>/<session-id>/subagents/agent-<id>.jsonl`
-  and `.meta.json` (usage-store.mjs:3-10; cli.mjs:4673-4681). `projectSlug` replaces `/`, `\`, `:`
-  with `-` (usage.mjs:22-24). Without `--session` it picks the newest session dir that has a
+  and `.meta.json` (usage-store.mjs:3-10; cli.mjs:4673-4681). `projectSlug` replaces every
+  character outside `A-Za-z0-9` with `-`, and cuts and hashes a name over 200 characters (usage.mjs). Without `--session` it picks the newest session dir that has a
   `subagents/` dir (usage-store.mjs:45-77). This layout is explicitly "HARNESS-INTERNAL AND NOT A
   PUBLIC API" (usage-store.mjs:3).
   Headless sessions map task to `sessionId` in `sessions/<taskId>.json`.
@@ -475,8 +475,8 @@ in-process (pattern used at cli.mjs:3448-3452, 3525-3528). Avoid write commands 
 2. Add the command to `REQUIRED` (cli.mjs:273-321, `[]` if nothing is required, and say so in a
    comment as `config` does at 317-320) and to `KNOWN_FLAGS` (cli.mjs:333-365). The tripwire test
    regex-scans the source for `command === '<name>'` and requires both tables to match exactly
-   (tests/cli.test.mjs:9919-9927); another test sends `--totally-bogus` to every command and expects
-   exit 2 (tests/cli.test.mjs:9886-9897), so a long-running server command must validate flags
+   (in tests/cli-map.test.mjs); another test sends `--totally-bogus` to every command and expects
+   exit 2 (in tests/cli-map.test.mjs), so a long-running server command must validate flags
    before it binds a port.
 3. Add a line to `USAGE` (cli.mjs:142-175) and to README "Commands" (README.md:218-272).
 4. Do not add it to `GIT_WRITING_COMMANDS` (cli.mjs:391-393) unless it writes git.

@@ -56,7 +56,7 @@ test('NOTICE marks the original skills as original', async () => {
 // branch in this tree — the removal loop in `scripts/cli.mjs` calls `git.removeWorktree` and stops
 // there. Plan Task 7 ("delete a pruned task's branch once it is provably merged") is the wiring,
 // and it lands in a later phase of this same run. Whoever implements it must add the behavioural
-// pin next to it in `tests/cli.test.mjs`; until then, treat the second assertion as a marker that
+// pin next to it in `tests/cli-prune.test.mjs`; until then, treat the second assertion as a marker that
 // the README makes a promise the code has yet to keep, not as evidence that it keeps it.
 test('the README states the retention rule and the branch clause', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8')

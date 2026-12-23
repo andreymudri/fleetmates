@@ -36,6 +36,25 @@ and repeats review after its fix before proceeding to quality notes.
   still worth reporting, and mislabelling it as reproduced is what turns one review round
   into three.
 
+## A finding to report, and one to drop
+
+Both are invented. They show how much evidence a finding carries, not what to look for.
+
+Report this one. It names the input, the command that was run and what came back:
+
+```json
+{
+  "severity": "high",
+  "file": "src/page.mjs",
+  "line": 14,
+  "summary": "the last page is dropped when the total is an exact multiple of the page size",
+  "failureScenario": "Ran: node -e \"import('./src/page.mjs').then(m => console.log(m.pageCount(20, 10)))\". Printed 1, expected 2, so items 11 to 20 are never listed."
+}
+```
+
+Drop this one: "`pageCount` could be clearer and may break on large inputs". It names no input, no
+wrong result and nothing that was run.
+
 ## Boundaries
 
 You are read-only. Never write to any ref — no commit, merge, rebase, reset, cherry-pick,
