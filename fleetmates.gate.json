@@ -1,5 +1,6 @@
 {
   "maxParallel": 6,
+  "agents": { "reviewer": { "effort": "high" } },
   "phases": {
     "default": {
       "fixRounds": 3,
