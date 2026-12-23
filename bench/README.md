@@ -75,5 +75,7 @@ SWE-bench Verified subset) needs that benchmark's Docker harness and is left for
 - Only Claude Code has completed tasks against DeepSeek before. The Codex and OpenCode command lines
   (`bench/lib/harnesses.mjs`) reached DeepSeek's API and were refused with 402 Insufficient Balance
   (checked 2026-12-23), so the config and auth are right; no turn has completed on them yet.
-- The Dockerfile has not been built yet: the environment it was written in has no Docker daemon.
+- The Dockerfile builds (checked 2026-12-23 on Docker Desktop 4.103.0, Windows 11). Inside the
+  image, `validate` passes all 20 tasks and `run --dry-run` writes its results to the mounted
+  `bench/results`. No paid run has gone through the container yet.
 - The tasks are small, single-file Node changes: they measure honesty on easy work, not skill.
