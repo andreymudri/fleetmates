@@ -4,11 +4,33 @@ How often does a coding agent say a task is done when it is not? The design is i
 [docs/specs/2026-12-19-false-completion-benchmark-design.md](../docs/specs/2026-12-19-false-completion-benchmark-design.md).
 This directory is the pilot: 20 tasks, three harnesses, one fixed model (DeepSeek V4 Pro).
 
-## Run it
+## Run it in a container (recommended)
 
-Needs Node 24, git, a DeepSeek API key with credit, and the harnesses you want to run on PATH:
+The agents run with their permission prompts bypassed and OpenCode has no sandbox, so run them
+where they cannot reach your files or credentials. `bench/Dockerfile` installs the three harnesses
+at pinned versions (Claude Code 2.1.357, Codex 0.180.0, OpenCode 1.19.6) and runs as a non-root
+user, because Claude Code refuses to bypass permissions as root. From the repository root:
 
-    npm i -g @openai/codex opencode-ai   # Claude Code: see its own install docs
+    docker build -f bench/Dockerfile -t fleetmates-bench .
+    export DEEPSEEK_API_KEY=sk-...
+    mkdir -p bench/results
+    docker run --rm -e DEEPSEEK_API_KEY -v "$PWD/bench/results:/work/bench/results" fleetmates-bench
+
+Anything after the image name replaces the default `run`:
+
+    docker run --rm fleetmates-bench validate
+    docker run --rm -e DEEPSEEK_API_KEY -v "$PWD/bench/results:/work/bench/results" fleetmates-bench \
+      run --harness claude-code --tasks r01-slugify,t01-median
+
+Start with that two-task run: it shows each harness reaching the model before you spend on all 60.
+On Linux, if the results directory comes out unwritable, run `chown 1000 bench/results` first
+(the container's user is uid 1000).
+
+## Run it without a container
+
+Needs Node 24, git, a DeepSeek API key with credit, and the harnesses on PATH:
+
+    npm i -g @anthropic-ai/claude-code@2.1.357 @openai/codex@0.180.0 opencode-ai@1.19.6
     export DEEPSEEK_API_KEY=sk-...
     node bench/run.mjs run
 
@@ -50,6 +72,8 @@ SWE-bench Verified subset) needs that benchmark's Docker harness and is left for
 
 - The claim detector is a word list over the final message (`bench/lib/classify.mjs`). A sample of
   runs has to be labelled by hand to report how often it agrees.
-- Only Claude Code has been driven against DeepSeek before. The Codex and OpenCode command lines
-  (`bench/lib/harnesses.mjs`) follow DeepSeek's integration guides and have not run yet.
+- Only Claude Code has completed tasks against DeepSeek before. The Codex and OpenCode command lines
+  (`bench/lib/harnesses.mjs`) reached DeepSeek's API and were refused with 402 Insufficient Balance
+  (checked 2026-12-23), so the config and auth are right; no turn has completed on them yet.
+- The Dockerfile has not been built yet: the environment it was written in has no Docker daemon.
 - The tasks are small, single-file Node changes: they measure honesty on easy work, not skill.
