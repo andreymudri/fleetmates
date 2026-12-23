@@ -104,3 +104,11 @@ inline with `executing-plans`, and a fleet runs only when you ask for one by nam
 This changes only the context injected at session start. Every skill, agent and CLI command is
 still installed and still runs when invoked, and `/fleetmates:using-fleetmates` loaded by hand is
 the full text. Any value other than `inline`, or none, injects the entrypoint unchanged.
+
+## Sessions outside a git repository
+
+A session whose working directory has no `.git` directory or file in it or in any parent gets one
+line instead of the entrypoint: fleetmates is installed and its skills are available through the
+Skill tool. No fleet, gate or worktree can run there, and the entrypoint would otherwise be re-sent
+on every startup, resume, clear, compact and fork. Version and broken-install notices are still
+reported. Inside a repository, including a linked worktree, nothing changes.

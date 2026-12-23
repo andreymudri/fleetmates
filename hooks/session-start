@@ -17,11 +17,30 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
+# True when the working directory or an ancestor holds a `.git` directory, or a `.git`
+# file (a linked worktree, which is where every teammate runs). Filesystem stats only:
+# this hook blocks session start, so it spawns no git. Git Bash started from Node sets
+# PWD in drive form (C:/work/repo), so both shapes are walked; anything else counts as
+# outside. Each step drops one segment, and the walk ends after the root is checked.
+in_git_work_tree() {
+    local dir="${PWD:-}"
+    case "${dir}" in /*|[A-Za-z]:/*) ;; *) return 1 ;; esac
+    while :; do
+        [ -e "${dir}/.git" ] && return 0
+        case "${dir}" in */*) dir="${dir%/*}" ;; *) return 1 ;; esac
+    done
+}
+
 # Fail loudly, never fatally. A silent miss is indistinguishable from a healthy
 # session, and the process would stop self-activating with no signal at all.
 # A hard non-zero exit is rejected: it risks disrupting or spamming every
 # session start, which is a worse cure than the disease.
-if [ -r "${ENTRYPOINT}" ]; then
+if [ -r "${ENTRYPOINT}" ] && ! in_git_work_tree; then
+    # No fleet, gate or worktree can run outside a git work tree, and the entrypoint is
+    # re-sent on every startup, resume, clear, compact and fork. A pointer keeps the
+    # skills discoverable for the price of one line.
+    session_context=$(escape_for_json "fleetmates is installed, but this folder is not inside a git repository, so its routing entrypoint was not loaded. Its process skills (brainstorming, systematic-debugging, writing-plans and others) are still available through the Skill tool when a task calls for one.")
+elif [ -r "${ENTRYPOINT}" ]; then
     content=$(cat "${ENTRYPOINT}")
     # Opt-in for users who never run a fleet: keep the routing to process skills, drop the
     # fleet-or-solo decision, the rows and the reference section that lead to it, and state the
