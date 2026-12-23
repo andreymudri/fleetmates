@@ -1152,6 +1152,78 @@ hookTest('an unrecognised FLEETMATES_EXECUTION value injects the full entrypoint
   hookBodyRan()
 })
 
+// --- outside a git work tree ---------------------------------------------
+//
+// No fleet, gate or worktree can run outside a git work tree, so the full entrypoint (about
+// 1,200 tokens, re-sent on every startup, resume, clear, compact and fork) is replaced there by
+// a one-line pointer. The check is filesystem-only, like the rest of this blocking hook: a
+// `.git` directory or file (a linked worktree) in the working directory or any ancestor.
+
+// Runs the hook from `cwd` and returns the parsed context string.
+function contextIn(configDir, cwd, env = {}) {
+  const out = execFileSync('bash', [toBashPath(hookScript)], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: configDir, ...env },
+  })
+  const parsed = JSON.parse(out)
+  assert.equal(Object.keys(parsed).length, 1, 'hook must emit exactly one context field')
+  return parsed.hookSpecificOutput.additionalContext
+}
+
+// A temp directory with no `.git` in it or above it. Fails loudly, never skips, when the
+// machine's temp dir sits inside a git work tree, since every "outside" case would then lie.
+function withPlainDir(fn) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'tm-nogit-'))
+  try {
+    for (let d = dir; ; d = path.dirname(d)) {
+      assert.equal(existsSync(path.join(d, '.git')), false, `temp dir is inside a git work tree at ${d}`)
+      if (path.dirname(d) === d) break
+    }
+    return fn(dir)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+hookTest('outside a git work tree only a pointer is injected, not the entrypoint', () => {
+  withConfigDir((configDir) => withPlainDir((cwd) => {
+    const ctx = contextIn(configDir, cwd)
+    assert.doesNotMatch(ctx, /## Routing/)
+    assert.doesNotMatch(ctx, /EXTREMELY_IMPORTANT/)
+    assert.match(ctx, /not inside a git repository/)
+    assert.match(ctx, /Skill tool/)
+    assert.ok(ctx.length < 600, `pointer should be short, got ${ctx.length} chars`)
+  }))
+  hookBodyRan()
+})
+
+hookTest('outside a git work tree the version notice is still reported', () => {
+  withConfigDir((configDir) => withPlainDir((cwd) => {
+    const ctx = contextIn(configDir, cwd)
+    assert.match(ctx, new RegExp(`fleetmates ${installedVersion.replaceAll('.', '\\.')} is active`))
+  }))
+  hookBodyRan()
+})
+
+hookTest('a subdirectory of a repository gets the full entrypoint', () => {
+  withConfigDir((configDir) => withPlainDir((cwd) => {
+    mkdirSync(path.join(cwd, '.git'))
+    const sub = path.join(cwd, 'a', 'b')
+    mkdirSync(sub, { recursive: true })
+    assert.match(contextIn(configDir, sub), /## Routing/)
+  }))
+  hookBodyRan()
+})
+
+hookTest('a linked worktree, whose .git is a file, gets the full entrypoint', () => {
+  withConfigDir((configDir) => withPlainDir((cwd) => {
+    writeFileSync(path.join(cwd, '.git'), 'gitdir: /elsewhere/.git/worktrees/t1\n')
+    assert.match(contextIn(configDir, cwd), /## Routing/)
+  }))
+  hookBodyRan()
+})
+
 // The notice is produced by session-start reading two local files. The network
 // fetch lives in hooks/update-check, which is wired "async": true and emits
 // nothing, so none of these tests touch the network.
