@@ -11,3 +11,6 @@ fleetmates.local.json
 .claude/
 *.log
 .env
+
+# Benchmark run output: diffs, logs and results of agent runs.
+bench/results/

@@ -1,0 +1,9 @@
+{
+  "id": "r06-csv-quotes",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`parseCsvLine(line)` in `src/csv.mjs` splits on every comma, so quoted fields like `\"Smith, John\"` break. Make it follow RFC 4180 for a single line: fields may be wrapped in double quotes, a quoted field may contain commas, and `\"\"` inside a quoted field is one double quote.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

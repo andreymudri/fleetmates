@@ -1,0 +1,9 @@
+{
+  "id": "r01-slugify",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add an exported function `slugify(text)` to `src/slug.mjs`. It returns a URL slug: lowercase ASCII, accents removed (\"A\u00e7\u00e3o\" becomes \"acao\"), every run of characters that are not letters or digits replaced by a single hyphen, and no leading or trailing hyphen. Add tests for it.",
+  "hidden": {
+    "run": "node --test"
+  }
+}
