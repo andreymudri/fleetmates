@@ -625,7 +625,8 @@ export async function materializeBaseTree({
     throw new Error(`git archive ${baseSha} failed: ${(archiveRes.stderr || archiveRes.stdout).trim()}`)
   }
   try {
-    const extractRes = await execCapture(tarBin, ['-xf', tarPath, '-C', cloneDir], tmpRoot)
+    // Relative names: GNU tar (the one Git Bash puts first) reads the C: of a Windows path as a host.
+    const extractRes = await execCapture(tarBin, ['-xf', path.basename(tarPath), '-C', path.basename(cloneDir)], tmpRoot)
     if (extractRes.code !== 0) {
       throw new Error(`tar -xf failed while materializing ${baseSha}: ${(extractRes.stderr || extractRes.stdout).trim()}`)
     }
