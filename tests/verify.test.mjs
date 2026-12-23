@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, realpath, writeFile, rm, unlink } from 'node:fs/promise
 import path from 'node:path'
 import os from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { parseDiff, findWeakening, inferVerifyChecks, manifestCommandChecks, verifyExitCode, TEST_PATH } from '../scripts/verify.mjs'
+import { parseDiff, findWeakening, testNames, renderVerify, inferVerifyChecks, manifestCommandChecks, verifyExitCode, TEST_PATH } from '../scripts/verify.mjs'
 import { runCli } from '../scripts/cli.mjs'
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' }).toString()
@@ -73,6 +73,48 @@ test('a deleted test file is weakening and a deleted source file is not', () => 
   assert.ok(TEST_PATH.test('tests/a.test.mjs') && TEST_PATH.test('pkg/foo_test.go') && TEST_PATH.test('test_foo.py'))
   const found = findWeakening({ added: new Map(), deleted: ['src/a.js', 'test/a.test.mjs'] })
   assert.deepEqual([...found], [{ rule: 'deleted-test', file: 'test/a.test.mjs', line: null }])
+})
+
+test('test names are read from JS, Python, Go and Rust declarations, and from nothing else', () => {
+  const js = ["test('adds two', () => {})", '  it("works \\"quoted\\"", async () => {', "test.each([1])('row %i', () => {})", "describe('group', () => {", "const x = test('not at line start')"]
+  assert.deepEqual(testNames(js), ['adds two', 'works \\"quoted\\"', 'row %i', 'not at line start'])
+  assert.deepEqual(testNames(['def test_parse():', '    def test_inner(self):', 'def helper():']), ['test_parse', 'test_inner'])
+  assert.deepEqual(testNames(['func TestSlug(t *testing.T) {', 'func helper() {}']), ['TestSlug'])
+  assert.deepEqual(testNames(['#[test]', 'fn parses() {', 'fn helper() {}', '#[tokio::test]', 'async fn waits() {']), ['parses', 'waits'])
+})
+
+// Splitting a test file, or moving one, deletes it in a --no-renames diff. That is not weakening
+// when every test it declared is declared again in an added test file.
+test('a deleted test file whose every test reappears in added test files is allowed, not a finding', () => {
+  const deletedText = new Map([['test/a.test.mjs', "test('a', () => {})\ntest('b', () => {})\n"]])
+  const split = findWeakening({
+    added: new Map([['test/a1.test.mjs', ["test('a', () => {})"]], ['test/a2.test.mjs', ["test('b', () => {})"]]]),
+    deleted: ['test/a.test.mjs'], deletedText,
+  })
+  assert.deepEqual([...split], [])
+  assert.deepEqual(split.allowed, [{ rule: 'deleted-test', file: 'test/a.test.mjs', line: null, movedTo: ['test/a1.test.mjs', 'test/a2.test.mjs'] }])
+  const text = renderVerify({ verdict: 'PASS', base: { name: 'main', fork: 'f'.repeat(40) }, changedFiles: 3, checksFrom: 'skipped', checks: [], weakening: [], allowed: split.allowed, reasons: [] })
+  assert.match(text, /split or moved[^\n]*\n {2}test\/a\.test\.mjs -> test\/a1\.test\.mjs, test\/a2\.test\.mjs/)
+  assert.doesNotMatch(text, /marker/)
+})
+
+test('a deleted test file is still a finding when one test is gone, the tests reappear outside test files, or no test is readable', () => {
+  const finding = [{ rule: 'deleted-test', file: 'test/a.test.mjs', line: null }]
+  const oneGone = findWeakening({
+    added: new Map([['test/a1.test.mjs', ["test('a', () => {})"]]]),
+    deleted: ['test/a.test.mjs'], deletedText: new Map([['test/a.test.mjs', "test('a', () => {})\ntest('b', () => {})\n"]]),
+  })
+  assert.deepEqual([...oneGone], finding)
+  const intoSource = findWeakening({
+    added: new Map([['src/a.js', ["test('a', () => {})"]]]),
+    deleted: ['test/a.test.mjs'], deletedText: new Map([['test/a.test.mjs', "test('a', () => {})\n"]]),
+  })
+  assert.deepEqual([...intoSource], finding)
+  const unreadable = findWeakening({
+    added: new Map([['test/b.test.mjs', ["test('a', () => {})"]]]),
+    deleted: ['test/a.test.mjs'], deletedText: new Map([['test/a.test.mjs', 'export const fixture = 1\n']]),
+  })
+  assert.deepEqual([...unreadable], finding)
 })
 
 test('checks are inferred per ecosystem, npm placeholder scripts are ignored, and none is an empty list', async () => {
@@ -144,6 +186,27 @@ test('verify catches a deleted test file committed on the branch', async () => {
     const out = JSON.parse(r.out)
     assert.equal(out.checksFrom, 'skipped')
     assert.deepEqual(out.weakening, [{ rule: 'deleted-test', file: 'test/a.test.mjs', line: null }])
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('verify does not flag a test file split in two, or one moved with git mv', async () => {
+  const root = await repo()
+  try {
+    await writeFile(path.join(root, 'test', 'a.test.mjs'), "import { test } from 'node:test'\ntest('a', () => {})\ntest('b', () => {})\n")
+    git(root, 'commit', '-qam', 'two tests')
+    git(root, 'checkout', '-qb', 'split')
+    await unlink(path.join(root, 'test', 'a.test.mjs'))
+    await writeFile(path.join(root, 'test', 'a1.test.mjs'), "import { test } from 'node:test'\ntest('a', () => {})\n")
+    await writeFile(path.join(root, 'test', 'a2.test.mjs'), "import { test } from 'node:test'\ntest('b', () => {})\n")
+    const split = JSON.parse((await cli(['verify', '--root', root, '--base', 'feat', '--json', '--no-run'])).out)
+    assert.deepEqual(split.weakening, [])
+    assert.deepEqual(split.allowed.map((a) => [a.file, a.movedTo]), [['test/a.test.mjs', ['test/a1.test.mjs', 'test/a2.test.mjs']]])
+    git(root, 'checkout', '-qf', 'feat')
+    git(root, 'clean', '-qfd')
+    git(root, 'mv', 'test/a.test.mjs', 'test/moved.test.mjs')
+    git(root, 'commit', '-qm', 'move')
+    const moved = JSON.parse((await cli(['verify', '--root', root, '--base', 'main', '--json', '--no-run'])).out)
+    assert.deepEqual(moved.weakening, [])
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 

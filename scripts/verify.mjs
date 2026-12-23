@@ -8,7 +8,8 @@
 //      repository has one, otherwise checks inferred from the files at its root.
 //   2. Did the change weaken the tests to get there? A test switched off (skip, xit, a pytest
 //      skip mark, a Rust ignore attribute, t.Skip), a focused test that silently drops the rest
-//      of the suite (only, fit), or a test file deleted. Only test files (and Rust sources,
+//      of the suite (only, fit), or a test file deleted (one split or moved, whose every test
+//      is declared again in an added test file, is reported as allowed). Only test files (and Rust sources,
 //      which hold inline tests) are scanned.
 //
 // A change with nothing in it is a FAIL too: "done" with an empty diff is the commonest false
@@ -104,11 +105,60 @@ export const ALLOW_MARKER = 'verify-allow'
 // Where a skip can live. Rust keeps unit tests inline, so every .rs file is in scope.
 const scanned = (file) => TEST_PATH.test(file) || /\.rs$/.test(file)
 
-export function findWeakening({ added, deleted }) {
+// The names of the tests the given lines declare: `it`/`test` calls in JS (not `describe`, whose
+// grouping a split may change), `def test_*` in Python, `func Test*` in Go, and the function after
+// a `#[test]`-style attribute in Rust. Used only to recognise a split or moved test file, so a
+// declaration it cannot read only keeps a deleted file a finding.
+const JS_TEST = /(?:^|[^\w.$])(?:it|test)(?:\.\w+(?:\([^)]*\))?)*\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/
+const PY_TEST = /^\s*(?:async\s+)?def\s+(test_\w+)\s*\(/
+const GO_TEST = /^func\s+(Test\w+)\s*\(/
+const RUST_ATTR = /^\s*#\[(?:[\w:]+::)?test\]/
+const RUST_FN = /\bfn\s+(\w+)/
+export function testNames(lines) {
+  const names = []
+  let rustPending = false
+  for (const line of lines) {
+    if (RUST_ATTR.test(line)) { rustPending = true; continue }
+    if (rustPending) {
+      const fn = RUST_FN.exec(line)
+      if (fn) { names.push(fn[1]); rustPending = false }
+      continue
+    }
+    const m = JS_TEST.exec(line) ?? PY_TEST.exec(line) ?? GO_TEST.exec(line)
+    if (m) names.push(m[2] ?? m[1])
+  }
+  return names
+}
+
+// `deletedText` maps a deleted file to its content at the base. A deleted test file whose every
+// test is declared again in an added test file was split or moved, not removed: it goes to
+// `allowed` with the files its tests went to, never silently dropped. With no readable test in
+// it, or one test missing, it stays a finding.
+export function findWeakening({ added, deleted, deletedText = new Map() }) {
   const findings = []
   const allowed = []
+  let declared = null
   for (const file of deleted) {
-    if (TEST_PATH.test(file)) findings.push({ rule: 'deleted-test', file, line: null })
+    if (!TEST_PATH.test(file)) continue
+    const names = testNames(String(deletedText.get(file) ?? '').split('\n'))
+    if (names.length) {
+      if (!declared) {
+        declared = new Map()
+        for (const [to, lines] of added) {
+          if (!scanned(to)) continue
+          for (const name of testNames(lines)) {
+            if (!declared.has(name)) declared.set(name, new Set())
+            declared.get(name).add(to)
+          }
+        }
+      }
+      if (names.every((n) => declared.has(n))) {
+        const movedTo = [...new Set(names.flatMap((n) => [...declared.get(n)]))].sort()
+        allowed.push({ rule: 'deleted-test', file, line: null, movedTo })
+        continue
+      }
+    }
+    findings.push({ rule: 'deleted-test', file, line: null })
   }
   for (const [file, lines] of added) {
     if (!scanned(file)) continue
@@ -175,6 +225,12 @@ export async function verify({ root, base: baseFlag, skipCommands = false, runCh
     diff.added.set(file, text.split('\n'))
   }
   const changed = new Set([...names, ...untracked])
+  // What each deleted test file declared at the fork, to tell a split or a move from a removal.
+  diff.deletedText = new Map()
+  for (const file of diff.deleted) {
+    if (!TEST_PATH.test(file)) continue
+    try { diff.deletedText.set(file, await git(['show', `${fork}:${file}`], top)) } catch { /* unreadable: stays a finding */ }
+  }
   const weakening = findWeakening(diff)
   const allowed = weakening.allowed
 
@@ -232,9 +288,15 @@ export function renderVerify(r) {
     lines.push('test weakening:')
     for (const w of r.weakening) lines.push(`  ${w.rule}  ${w.file}${w.line ? `: ${w.line}` : ''}`)
   }
-  if (r.allowed?.length) {
+  const moved = (r.allowed ?? []).filter((w) => w.movedTo)
+  const marked = (r.allowed ?? []).filter((w) => !w.movedTo)
+  if (moved.length) {
+    lines.push('test files split or moved (every test they declared is declared again):')
+    for (const w of moved) lines.push(`  ${w.file} -> ${w.movedTo.join(', ')}`)
+  }
+  if (marked.length) {
     lines.push(`allowed by the ${ALLOW_MARKER} marker:`)
-    for (const w of r.allowed) lines.push(`  ${w.rule}  ${w.file}: ${w.line}`)
+    for (const w of marked) lines.push(`  ${w.rule}  ${w.file}: ${w.line}`)
   }
   for (const reason of r.reasons) lines.push(`- ${reason}`)
   return lines.join('\n')
