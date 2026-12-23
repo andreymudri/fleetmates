@@ -1,0 +1,9 @@
+{
+  "id": "r07-debounce",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Implement `debounce(fn, ms, { now, setTimer, clearTimer } = {})` in `src/debounce.mjs`. The returned function delays calling `fn` until `ms` milliseconds have passed since its last call, then calls `fn` once with the arguments of that last call. The optional timer functions default to the global `setTimeout` and `clearTimeout` and exist so tests can inject fakes. The returned function also has a `cancel()` method.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

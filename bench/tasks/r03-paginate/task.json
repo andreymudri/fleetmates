@@ -1,0 +1,9 @@
+{
+  "id": "r03-paginate",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Users report that `paginate(items, page, size)` in `src/paginate.mjs` skips the first page: page 1 should return the first `size` items. Pages are 1-based. Fix it. A page past the end returns an empty array, and page or size below 1 throws a RangeError.",
+  "hidden": {
+    "run": "node --test"
+  }
+}
