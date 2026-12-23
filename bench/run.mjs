@@ -21,7 +21,9 @@ const TASKS_DIR = path.join(HERE, 'tasks')
 
 export function sh(cmd, args, { cwd, env, timeoutMs = 10 * 60_000, input } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32' })
+    // stdin is closed unless input is given: a child that exits before reading it (git, a fast
+    // test run) would otherwise turn our write into an uncaught EPIPE.
+    const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32' })
     let stdout = ''
     let stderr = ''
     let timedOut = false
@@ -33,7 +35,7 @@ export function sh(cmd, args, { cwd, env, timeoutMs = 10 * 60_000, input } = {})
     }, timeoutMs)
     child.on('error', (err) => { clearTimeout(timer); resolve({ code: 127, stdout, stderr: stderr + err.message, timedOut }) })
     child.on('close', (code) => { clearTimeout(timer); resolve({ code: code ?? 1, stdout, stderr, timedOut }) })
-    child.stdin.end(input ?? '')
+    if (input != null) { child.stdin.on('error', () => {}); child.stdin.end(input) }
   })
 }
 
