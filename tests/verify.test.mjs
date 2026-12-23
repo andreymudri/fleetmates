@@ -171,3 +171,33 @@ test('verify takes any revision as --base and refuses one that does not resolve'
     assert.equal(r.code, 2)
   } finally { await rm(root, { recursive: true, force: true }) }
 })
+
+test('an added line that looks like a diff header does not end the file being read', () => {
+  const skip = "test.skip('a', () => {})" // verify-allow
+  const text = ['diff --git a/test/a.test.js b/test/a.test.js', '--- a/test/a.test.js', '+++ b/test/a.test.js', '@@ -0,0 +1,2 @@', '+++ /dev/null', `+${skip}`].join('\n')
+  const { added, deleted } = parseDiff(text)
+  assert.deepEqual([...added.entries()], [['test/a.test.js', ['++ /dev/null', skip]]])
+  assert.deepEqual(deleted, [])
+})
+
+test('a change that only removes lines is a change, not an empty diff', async () => {
+  const root = await repo()
+  try {
+    await writeFile(path.join(root, 'test', 'a.test.mjs'), "import { test } from 'node:test'\n")
+    const r = await cli(['verify', '--root', root, '--json', '--no-run'])
+    assert.equal(r.code, 0, r.out)
+    assert.equal(JSON.parse(r.out).changedFiles, 1)
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('a skip is found in a path with accents and spaces, and whatever diff prefixes git is set to', async () => {
+  const root = await repo()
+  try {
+    git(root, 'config', 'diff.noprefix', 'true')
+    await writeFile(path.join(root, 'test', 'é b.test.mjs'), "test.skip('a', () => {})\n") // verify-allow
+    git(root, 'add', '-A')
+    const r = await cli(['verify', '--root', root, '--json', '--no-run'])
+    assert.equal(r.code, 1, r.out)
+    assert.deepEqual(JSON.parse(r.out).weakening.map((w) => [w.rule, w.file]), [['skip', 'test/é b.test.mjs']])
+  } finally { await rm(root, { recursive: true, force: true }) }
+})

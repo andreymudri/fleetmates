@@ -76,11 +76,16 @@ export function parseDiff(text) {
   const deleted = []
   let file = null
   let from = null
+  // The ---/+++ headers only count before the first hunk: inside one, an added "++ x" looks the same.
+  let header = false
+  // git ends a name that contains a space with a tab.
+  const name = (line) => line.slice(6).replace(/\t$/, '')
   for (const line of text.split('\n')) {
-    if (line.startsWith('diff --git ')) { file = null; from = null; continue }
-    if (line.startsWith('--- ')) { from = line === '--- /dev/null' ? null : line.slice(6); continue }
-    if (line.startsWith('+++ ')) {
-      if (line === '+++ /dev/null') { if (from) deleted.push(from); file = null } else file = line.slice(6)
+    if (line.startsWith('diff --git ')) { file = null; from = null; header = true; continue }
+    if (line.startsWith('@@ ')) { header = false; continue }
+    if (header && line.startsWith('--- ')) { from = line === '--- /dev/null' ? null : name(line); continue }
+    if (header && line.startsWith('+++ ')) {
+      if (line === '+++ /dev/null') { if (from) deleted.push(from); file = null } else file = name(line)
       continue
     }
     if (file && line.startsWith('+')) {
@@ -157,7 +162,11 @@ export async function verify({ root, base: baseFlag, skipCommands = false, runCh
   const base = await resolveBase(top, baseFlag)
   const fork = (await git(['merge-base', base.sha, 'HEAD'], top)).trim()
 
-  const tracked = await git(['diff', '--no-color', '--no-ext-diff', '--no-renames', '--unified=0', fork, '--'], top)
+  // Prefixes and path quoting are pinned: the user's git config must not change what is parsed.
+  const tracked = await git(['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', '--unified=0', fork, '--'], top)
+  // Asked of git separately: the parsed diff has no entry for a file that only lost lines, a
+  // binary file or a mode change.
+  const names = (await git(['diff', '--name-only', '--no-ext-diff', '--no-renames', '-z', fork, '--'], top)).split('\0').filter(Boolean)
   const diff = parseDiff(tracked)
   const untracked = (await git(['ls-files', '--others', '--exclude-standard', '-z'], top)).split('\0').filter(Boolean)
   for (const file of untracked) {
@@ -165,7 +174,7 @@ export async function verify({ root, base: baseFlag, skipCommands = false, runCh
     try { text = await readFile(path.join(top, file), 'utf8') } catch { /* unreadable: still counts as changed */ }
     diff.added.set(file, text.split('\n'))
   }
-  const changed = new Set([...diff.added.keys(), ...diff.deleted])
+  const changed = new Set([...names, ...untracked])
   const weakening = findWeakening(diff)
   const allowed = weakening.allowed
 
