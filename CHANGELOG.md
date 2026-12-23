@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `verify`: a standalone check for any git repository, with no run, plan or manifest. It runs the
+  project's own command checks (from `fleetmates.gate.json`, or inferred for npm, Cargo, Go and
+  pytest projects) on the work tree, and fails a change that is empty, switches a test off or
+  deletes a test file. Deterministic: no model is called. `package.json` now declares a
+  `fleetmates` bin, so `npx fleetmates verify` works where the package is installed.
+
 ## v2.14.0
 
 ### Added
