@@ -345,6 +345,8 @@ test('a report path through a symlinked directory is refused and deletes nothing
     const gateManifest = manifest({ run: NOOP, report: { format: 'junit', path: 'reports/junit.xml' } })
     await withRun({ plan: planWith(['- Create: `a.mjs`', '- Create: `reports`']), gate: gateManifest }, async (root) => {
       const { symlink } = await import('node:fs/promises')
+      // Git for Windows can default to checking a link out as a plain file, which is no link to refuse.
+      execFileSync('git', ['config', 'core.symlinks', 'true'], { cwd: root })
       await symlink(victimRoot, path.join(root, 'reports'))
     }, async (root) => {
       const { inventory } = await gate(root)
