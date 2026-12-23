@@ -1,14 +1,24 @@
 # Changelog
 
-## Unreleased
+## v2.15.0
 
 ### Added
 
 - `verify`: a standalone check for any git repository, with no run, plan or manifest. It runs the
   project's own command checks (from `fleetmates.gate.json`, or inferred for npm, Cargo, Go and
   pytest projects) on the work tree, and fails a change that is empty, switches a test off or
-  deletes a test file. Deterministic: no model is called. `package.json` now declares a
-  `fleetmates` bin, so `npx fleetmates verify` works where the package is installed.
+  deletes a test file. A deleted test file whose every test name is declared again in an added
+  test file counts as split or moved: it is listed under `allowed` instead of failing. Names are
+  read with regular expressions for JS, Python, Go and Rust, not parsed. Deterministic: no model
+  is called. `package.json` now declares a `fleetmates` bin, so `npx fleetmates verify` works
+  where the package is installed.
+
+### Changed
+
+- Outside a git repository, the SessionStart hook injects a short pointer to the process skills
+  instead of the whole routing entrypoint, since a fleet needs a git repository. Version notices
+  are still reported. A subdirectory of a repository and a linked worktree get the full
+  entrypoint as before.
 
 ## v2.14.0
 
