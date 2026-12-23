@@ -172,6 +172,21 @@ Driving a run:
 - `fix --run <id> --phase <n> --verdict <path>` — decide retry, escalate, or none
 - `finish --run <id> --plan <path>` — recompute a verdict for **every** phase, not just the current one
 
+Checking any repository, with no run, plan or manifest:
+
+- `verify [--base <revision>] [--json] [--no-run]`: did the change on this branch really deliver?
+  Measures the work tree (uncommitted and untracked files included) against its fork point from
+  `--base` (any revision; by default `main` or `master`, else `origin/HEAD`). It runs the command
+  checks of `fleetmates.gate.json`, or checks inferred from `package.json`, `Cargo.toml`, `go.mod`
+  or a pytest project, and it fails when the change switches a test off (skip, only, todo, a pytest
+  skip mark, a Rust ignore attribute, `t.Skip`, `@Disabled`) or deletes a test file. A test file
+  that was split or moved, with every test it declared declared again in an added test file, is
+  listed under `allowed` with the files its tests went to instead. An empty
+  change fails too. It never calls a model, so the same tree gets the same verdict on every
+  harness. A line carrying `verify-allow` is not a finding; it is listed under `allowed` so a
+  reader still sees it. Exit 0 PASS, 1 FAIL, 4 nothing to run, 2 a bad invocation. Installed from
+  npm, the same command is `fleetmates verify`
+
 Seeing what is actually there:
 
 - `doctor --run <id> --plan <path>` — the run as git describes it: branch tips, real contributions,

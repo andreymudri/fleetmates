@@ -1,6 +1,6 @@
 {
   "name": "fleetmates",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "type": "module",
   "description": "Fleet orchestration for Claude Code: worktree-isolated parallel execution, automated phase gates, and supervision.",
   "license": "MIT",
@@ -21,6 +21,9 @@
     "orchestration",
     "git-worktree"
   ],
+  "bin": {
+    "fleetmates": "scripts/cli.mjs"
+  },
   "files": [
     ".claude-plugin/",
     "agents/",
