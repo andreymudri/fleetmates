@@ -25,7 +25,7 @@ return [keep.safe.request.tier, keep.destructive.request.tier]
 await page.keyboard.press('Alt+KeyU')
 for (const s of [keep.safe, keep.destructive]) await page.waitForSelector(`.drawer-row[data-request="${s.request.id}"]`)
 await page.waitForTimeout(400)
-assert.equal(await page.$('.toast--needs'), null, 'the drawer replaces the needs toasts')
+assert.equal(await page.locator('.toast--needs').count(), 0, 'the drawer replaces the needs toasts')
 assert.equal(await page.$eval('.drawer-footer', footer => {
   const box = footer.getBoundingClientRect()
   return [0.1, 0.5, 0.9].every(at => footer.contains(document.elementFromPoint(box.left + box.width * at, box.top + box.height / 2)))

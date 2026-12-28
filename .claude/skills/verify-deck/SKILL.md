@@ -75,6 +75,9 @@ A step is the body of an async function. What it returns is logged.
 | `assert`, `until`, `card`, `logEntries`, `typedInto`, `launchSize` | Helpers of the e2e specs |
 | `control`, `unblock` | The parsed UI fixtures |
 
+Compare plain values, never an element: a failed `assert.equal(await page.$(x), null)` prints the whole browser object
+and kills the driver. Use `await page.locator(x).count()`.
+
 The helpers come from `hub/test/e2e/control.spec.mjs` and `unblock.spec.mjs`; read those for more.
 
 ## Evidence
