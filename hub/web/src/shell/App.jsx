@@ -3,7 +3,7 @@ import { Rail, linkHandler } from './Rail.jsx'
 import { RecBar, recBarShown } from './RecBar.jsx'
 import { pinMoment, stopMeeting } from '../state/actions.js'
 import { messages as en, format } from '../i18n/en.js'
-import { bannerFor, createAnnouncer, documentTitle, keyAction, matchRoute, resolveRoute, selectLanguage } from '../state/deck-store.js'
+import { bannerFor, createAnnouncer, documentTitle, keyAction, matchRoute, resolveRoute, selectLanguage, shownToasts } from '../state/deck-store.js'
 
 const PAGE_KEYS = {
   home: 'shell.page.home', new: 'shell.page.new', focus: 'shell.page.focus', team: 'shell.page.team', memory: 'shell.page.memory',
@@ -181,7 +181,7 @@ export function App({ store, path, search = '', navigate, onRetry, onReload = ()
           {state.loaded ? <Screen route={route} path={path} search={search} state={state} t={t} navigate={navigate} screens={screens} /> : <Loading route={route.name} t={t} />}
         </div>
       </main>
-      <Toasts toasts={state.toasts} t={t} navigate={navigate} dismiss={dismiss} />
+      <Toasts toasts={shownToasts(state)} t={t} navigate={navigate} dismiss={dismiss} />
       <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
     </div>
   )
