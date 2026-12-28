@@ -34,10 +34,17 @@ const row = `.drawer-row[data-request="${keep.destructive.request.id}"]`
 const focused = () => page.evaluate(() => document.activeElement?.closest('.drawer-row')?.dataset.request)
 for (let i = 0; i < 5 && await focused() !== keep.destructive.request.id; i++) await page.keyboard.press('ArrowDown')
 assert.equal(await focused(), keep.destructive.request.id)
-assert.equal(await page.isDisabled(`${row} .answer-buttons .button--danger`), true)
+const allow = `${row} .answer-buttons .button--danger`
+const look = () => page.$eval(allow, button => { const s = getComputedStyle(button); return [s.backgroundColor, s.cursor] })
+assert.equal(await page.isDisabled(allow), true)
+const locked = await look()
 await page.keyboard.press('Alt+KeyA')
 await page.waitForTimeout(300)
 assert.deepEqual(h.inputs(keep.destructive.log), [])
+await page.keyboard.press('Space')
+assert.equal(await page.isDisabled(allow), false)
+assert.notDeepEqual(await look(), locked, 'the locked button must not look ready')
+await page.keyboard.press('Space')
 ```
 
 4. Allow the Safe one once:

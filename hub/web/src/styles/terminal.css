@@ -91,3 +91,10 @@
 }
 
 .button--danger:hover { background: var(--component-button-danger-bg-hover); }
+
+/* After :hover, which has the same weight: a locked "Allow once" never looks ready to press (components.md). */
+.button--danger:disabled {
+  background: var(--component-button-danger-bg-disabled);
+  color: var(--text-on-danger-disabled);
+  cursor: not-allowed;
+}
