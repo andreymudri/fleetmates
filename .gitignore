@@ -8,6 +8,10 @@ teammates.local.json
 fleetmates.local.json
 # Agent worktrees live here during a fleet run. Untracked, they make the main
 # worktree permanently dirty and the ownership check fail for the whole run.
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify-deck/
+.deck-verify/
 *.log
 .env
