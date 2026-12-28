@@ -9,6 +9,25 @@ import { matchPrompt } from './screen-match.mjs'
 /** The Destructive confirm label when the count or the template is missing (D-72). */
 export const FALLBACK_CONFIRM_LABEL = 'I checked what this command will change'
 
+/** The noun after `{n}` in the shipped templates, by count: plural and singular. */
+const COUNTED = {
+  push_overwritten: ['commits', 'commit'],
+  reset_files: ['files', 'file'],
+  clean_files: ['files', 'file'],
+  rm_paths: ['paths', 'path']
+}
+
+/**
+ * A `confirm` template with its count. For one, the counted noun after `{n}` is singular; a template
+ * that names it another way keeps its words.
+ * @param {string} template @param {string} kind @param {number} count
+ */
+function countedLabel (template, kind, count) {
+  const [many, one] = COUNTED[/** @type {keyof typeof COUNTED} */ (kind)] ?? []
+  const text = count === 1 && many ? template.replace(new RegExp(`(\\{n\\}(?: \\w+)*?) ${many}\\b`), `$1 ${one}`) : template
+  return text.replace('{n}', String(count))
+}
+
 const TIER_RANK = { safe: 0, caution: 1, destructive: 2 }
 /** @param {string | null | undefined} tier */
 const rank = (tier) => TIER_RANK[/** @type {keyof typeof TIER_RANK} */ (tier)] ?? -1
@@ -127,5 +146,5 @@ async function confirmLabel (row, cwd, { countFor, tiers }) {
   // the count is never taken at the session directory instead.
   if (typeof segment.cwd !== 'string' || !segment.cwd) return FALLBACK_CONFIRM_LABEL
   try { count = await countFor(hit.entry.count, segment.words, segment.cwd) } catch { return FALLBACK_CONFIRM_LABEL }
-  return Number.isInteger(count) && count >= 0 ? template.replace('{n}', String(count)) : FALLBACK_CONFIRM_LABEL
+  return Number.isInteger(count) && count >= 0 ? countedLabel(template, hit.entry.count, count) : FALLBACK_CONFIRM_LABEL
 }

@@ -248,6 +248,34 @@ test('fillConfirmLabel fills {n} from the counter and falls back when the counte
   }
 })
 
+test('fillConfirmLabel names one thing in the singular, for every shipped template with a count', async () => {
+  const { DEFAULT_TIERS } = await import('../../server/approvals/tiers.mjs')
+  const h = harness()
+  try {
+    const labelFor = async (/** @type {any} */ entry, /** @type {number} */ n) => {
+      const id = `${entry.id}-${n}`
+      h.insert(row({ id, tier: 'destructive', input: { command: 'rm a' }, reasons: [{ entryId: entry.id, tier: 'destructive', segment: 'rm a', description: 'x' }] }))
+      return fillConfirmLabel(h.store, id, { countFor: async () => n, tiers: { entries: [entry] } })
+    }
+    const counted = DEFAULT_TIERS.entries.filter((/** @type {any} */ entry) => entry.count)
+    const one = new Set()
+    for (const entry of counted) {
+      one.add(await labelFor(entry, 1))
+      for (const n of [0, 2, 11]) assert.equal(await labelFor(entry, n), entry.confirm.replace('{n}', String(n)), `${entry.id} with ${n}`)
+    }
+    assert.deepEqual([...one].sort(), [
+      'I checked the 1 changed file that will be reset',
+      'I checked the 1 commit that will be overwritten',
+      'I checked the 1 path that will be deleted',
+      'I checked the 1 untracked file that will be deleted'
+    ])
+    const own = { ...counted.find((/** @type {any} */ entry) => entry.count === 'rm_paths'), id: 'own', confirm: 'All paths read: {n} items go away' }
+    assert.equal(await labelFor(own, 1), 'All paths read: 1 items go away', 'only the counted noun changes, so a custom template keeps its words')
+  } finally {
+    h.close()
+  }
+})
+
 test('requestView adds reasons, rulePattern, ruleNote, description, confirmLabel and allowAlways', async () => {
   const { classify, DEFAULT_TIERS } = await import('../../server/approvals/tiers.mjs')
   // Real data: the exact npm run template entry of tiers.default.json, the only kind of Bash rule left (D-103).

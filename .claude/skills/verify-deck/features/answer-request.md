@@ -40,6 +40,7 @@ const row = `.drawer-row[data-request="${keep.destructive.request.id}"]`
 const focused = () => page.evaluate(() => document.activeElement?.closest('.drawer-row')?.dataset.request)
 for (let i = 0; i < 5 && await focused() !== keep.destructive.request.id; i++) await page.keyboard.press('ArrowDown')
 assert.equal(await focused(), keep.destructive.request.id)
+await page.waitForFunction(at => document.querySelector(at)?.innerText.includes('I checked the 1 path that will be deleted'), row)
 const allow = `${row} .answer-buttons .button--danger`
 const colour = async () => { await page.waitForTimeout(400); return page.$eval(allow, button => getComputedStyle(button).backgroundColor) }
 assert.equal(await page.isDisabled(allow), true)

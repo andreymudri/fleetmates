@@ -9,6 +9,8 @@ schema changed.
 
 - A locked Destructive "Allow once" (its checkbox not ticked yet) and a Stop the deck cannot run look
   disabled. They were drawn exactly like the ready button.
+- The Destructive checkbox says "the 1 path", "the 1 commit" and "the 1 changed file" when it counts one.
+  It used the plural for every number.
 - "Needs approval" and "asked you" toasts hide while the Needs-you drawer is open, or while their session
   is in Focus. One that was already on screen used to stay and cover the drawer's shortcut help. It comes
   back afterwards if its request is still open.
