@@ -14,7 +14,9 @@ test('a disabled danger button takes the disabled tokens and no pointer, also un
   const browser = await chromium.launch({ executablePath, headless: true })
   t.after(() => browser.close())
   const page = await browser.newPage()
+  // No transitions: a colour read halfway through one would hide a wrong end state.
   await page.setContent(`<style>${css}
+    * { transition: none !important }
     .want { background: var(--component-button-danger-bg-disabled); color: var(--text-on-danger-disabled); cursor: not-allowed }</style>
     <button id="locked" class="button button--xs button--danger" disabled>Allow once</button>
     <button id="ready" class="button button--xs button--danger">Allow once</button>
