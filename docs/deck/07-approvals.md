@@ -539,7 +539,7 @@ Rules found in the file that the deck did not write show as "added by hand" (SET
 
 Decided: every Destructive allow is behind a confirm checkbox; the canvas example label is "I checked the 3 commits that will be overwritten" for `git push --force origin ui/inventory`. The checkbox is ticked by click or Space only, Allow once is never the default button, no shortcut approves, and the checkbox resets when the drawer closes or the request's summary changes (state-machines 2.5 and 2.7).
 
-Label templates (Decided by D-72, DRW-O1): Destructive tiers.json entries carry a confirm label template in `confirm`, and `count` names the count that fills `{n}`. When the deck cannot fill the count, or the entry has no template, the label reads "I checked what this command will change", so a label never shows a wrong number. The templates and count sources below are Proposed.
+Label templates (Decided by D-72, DRW-O1): Destructive tiers.json entries carry a confirm label template in `confirm`, and `count` names the count that fills `{n}`. When the deck cannot fill the count, or the entry has no template, the label reads "I checked what this command will change", so a label never shows a wrong number. When the count is one, the noun after `{n}` is singular ("the 1 path"). The templates and count sources below are Proposed.
 
 | Entry | Template | Count source | Fallback when the count is unknown |
 |---|---|---|---|

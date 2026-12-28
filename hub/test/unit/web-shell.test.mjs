@@ -865,6 +865,21 @@ test('the shell renders zero, loading, populated, fallback-language and fatal st
   assert.match(outdated, /<button[^>]*>Reload<\/button>/)
 })
 
+test('needs toasts already on screen hide while the drawer is open or their session is in Focus, and come back after', async () => {
+  const { App } = await loadShell()
+  const base = reduce(reduce(initialState(), { type: 'resync' }), { type: 'message', message: snapshotMessage(1) })
+  const toasts = [{ id: 1, tone: 'needs', sessionId: 's1', requestId: 'r1', title: 'one' }, { id: 2, tone: 'error', title: 'two' }, { id: 3, tone: 'needs', sessionId: 's2', requestId: 'r2', title: 'three' }]
+  const shown = (pathname, overlay) => {
+    const state = reduce({ ...base, toasts }, { type: 'view', path: pathname, overlay })
+    const html = renderToStaticMarkup(createElement(App, { store: createDeckStore(state), path: pathname, navigate: () => {}, onRetry: () => {} }))
+    return [...html.matchAll(/<p class="toast-title">([^<]*)/g)].map(match => match[1])
+  }
+  assert.deepEqual(shown('/', null), ['one', 'two', 'three'])
+  assert.deepEqual(shown('/', 'drawer'), ['two'], 'the drawer lists the requests itself; other tones stay')
+  assert.deepEqual(shown('/', 'palette'), ['one', 'two', 'three'])
+  assert.deepEqual(shown('/s/s1', null), ['two', 'three'], 'only the session in Focus is hidden')
+})
+
 test('applyAppearance sets the text size as --text-base and reduced motion as data-motion on the root, and clears them', async () => {
   const { applyAppearance } = await loadShell()
   const props = new Map()

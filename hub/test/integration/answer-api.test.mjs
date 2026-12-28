@@ -193,7 +193,7 @@ test('a Destructive answer without confirm is 409 confirm_required and the fake 
   assert.equal(rm.tier, 'destructive')
   // The confirm label is filled from the entry's template and count after the request opened (07-approvals 8).
   const label = await until(() => s.row(rm.id).confirm_label, 'the confirm label')
-  assert.equal(label, 'I checked the 1 paths that will be deleted')
+  assert.equal(label, 'I checked the 1 path that will be deleted')
   assert.ok(h.published.some(event => event.type === 'request.updated' && event.data.id === rm.id && event.data.confirmLabel === label), 'the label is published')
   const refused = await h.post(`/api/requests/${rm.id}/answer`, { choice: 'allow' })
   assert.equal(refused.status, 409)

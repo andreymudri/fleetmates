@@ -11,6 +11,11 @@ schema changed.
   disabled. They were drawn exactly like the ready button.
 - On the Team run page, a dependency line goes around the tasks between its two ends. It ran behind them,
   so T7 depending on T3 looked like a chain through T4, T5 and T6.
+- The Destructive checkbox says "the 1 path", "the 1 commit" and "the 1 changed file" when it counts one.
+  It used the plural for every number.
+- "Needs approval" and "asked you" toasts hide while the Needs-you drawer is open, or while their session
+  is in Focus. One that was already on screen used to stay and cover the drawer's shortcut help. It comes
+  back afterwards if its request is still open.
 
 ## v0.7.2
 

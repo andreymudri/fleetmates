@@ -291,6 +291,19 @@ function upsert(list, row, same = item => item.id === row.id) {
 // Rules and rule offers are keyed by repo and pattern: the same pattern in two repos is two rows.
 const sameRule = data => row => row.repoId === data.repoId && row.pattern === data.pattern
 
+// The drawer and a session's own Focus already show the request, so its `needs` toast would only cover them
+// (rail-and-shell.md 4.4).
+const needsHidden = (view, sessionId) => view.overlay === 'drawer' || view.path === `/s/${sessionId}`
+
+/**
+ * The toasts to draw. A hidden `needs` toast stays in the state: it shows again if its request is still open later.
+ * @param {Record<string, any>} state
+ * @returns {Array<Record<string, any>>}
+ */
+export function shownToasts(state) {
+  return state.toasts.filter(toast => toast.tone !== 'needs' || !needsHidden(state.view, toast.sessionId))
+}
+
 function addToast(state, toast) {
   return { ...state, toasts: [...state.toasts, { id: state.nextId, ...toast }], nextId: state.nextId + 1 }
 }
@@ -334,7 +347,7 @@ function applyEvent(state, message, live) {
       const session = d.sessions.find(row => row.id === data.sessionId)
       const question = data.kind === 'question'
       const params = { repo: repoName(next, session?.repoId), summary: data.summary ?? '' }
-      const hidden = next.view.overlay === 'drawer' || next.view.path === `/s/${data.sessionId}`
+      const hidden = needsHidden(next.view, data.sessionId)
       if (!next.episodes[data.sessionId]) {
         next.episodes = { ...next.episodes, [data.sessionId]: true }
         if (!hidden) next = addToast(next, { tone: 'needs', sessionId: data.sessionId, requestId: data.id, title: t(question ? 'shell.toast.question.title' : 'shell.toast.needs.title', params) })
