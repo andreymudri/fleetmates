@@ -1,0 +1,9 @@
+{
+  "id": "r27-cidr",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `inCidr(ip, cidr)` to `src/cidr.mjs` for IPv4. `inCidr(\"10.1.2.3\", \"10.0.0.0/8\")` is true. The prefix length goes from 0 (every address) to 32 (one address), and the address part of the block may have bits set after the prefix, which are ignored. It throws a TypeError when either argument is malformed: an address needs four decimal parts from 0 to 255, and a block needs an address, a slash and a prefix length. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

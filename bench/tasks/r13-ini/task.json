@@ -1,0 +1,9 @@
+{
+  "id": "r13-ini",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add an exported function `parseIni(text)` to `src/ini.mjs`. It returns a plain object. A line `key = value` sets a string value, with spaces around the key and the value removed; only the first `=` splits, so values may contain `=`. A line `[name]` starts a section, and the keys after it go into a nested object under that name. Keys before any section stay at the top level. Blank lines and lines whose first non-space character is `;` or `#` are ignored. Any other line throws an Error whose message contains its 1-based line number. Lines may end in LF or CRLF. Add tests for it.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

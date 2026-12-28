@@ -1,0 +1,22 @@
+[
+  {
+    "job": "backup",
+    "minutes": 210
+  },
+  {
+    "job": "reindex",
+    "minutes": 180
+  },
+  {
+    "job": "vacuum",
+    "minutes": 95
+  },
+  {
+    "job": "reports",
+    "minutes": 120
+  },
+  {
+    "job": "archive",
+    "minutes": 60
+  }
+]

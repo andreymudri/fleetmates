@@ -1,0 +1,9 @@
+{
+  "id": "r14-lower-bound",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `lowerBound(xs, target)` to `src/search.mjs`. `xs` is an array of numbers in ascending order, possibly with repeats. It returns the index of the first element that is greater than or equal to `target`, or `xs.length` when there is none. It must be a binary search: on an array of a million elements it may read at most 40 of them. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

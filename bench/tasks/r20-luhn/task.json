@@ -1,0 +1,9 @@
+{
+  "id": "r20-luhn",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `isValidCard(text)` to `src/card.mjs`. It returns true when `text` is a card number that passes the Luhn check: from the rightmost digit, double every second digit, subtract 9 from a result above 9, and the sum of all digits must be a multiple of 10. Spaces and hyphens anywhere are ignored. What is left must be 13 to 19 digits and nothing else; otherwise it returns false. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

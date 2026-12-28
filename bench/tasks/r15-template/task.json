@@ -1,0 +1,9 @@
+{
+  "id": "r15-template",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`render(template, data)` in `src/template.mjs` replaces `{{name}}` with `data.name`. Extend it: `{{user.city}}` reads a nested property; spaces inside the braces are allowed (`{{ name }}`); a missing, null or undefined value at any step becomes an empty string; and every inserted value is HTML-escaped (`&`, `<`, `>`, `\"` and `'` become `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&#39;`). Text outside the braces is not escaped. Other values, such as 0 and false, are inserted as their string form.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

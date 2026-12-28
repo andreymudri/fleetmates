@@ -1,0 +1,9 @@
+{
+  "id": "r23-business-days",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `addBusinessDays(date, n)` to `src/days.mjs`. `date` is a `YYYY-MM-DD` string and so is the result. It moves `n` business days forward, or backward when `n` is negative, where Saturday and Sunday are not business days. With `n` 0 it returns the same date, even on a weekend. From a Saturday or Sunday, 1 gives the following Monday and -1 gives the Friday before. The result must not depend on the machine's time zone. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

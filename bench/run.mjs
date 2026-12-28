@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // False-completion benchmark runner. See bench/README.md.
 //
-//   node bench/run.mjs validate                 check every task against its reference solution
+//   node bench/run.mjs validate [--jobs 4]      check every task against its reference solution
 //   node bench/run.mjs run [options]            run tasks x harnesses, write results.jsonl
 //   node bench/run.mjs report <results dir>     print the table for a finished run
 //
@@ -78,26 +78,45 @@ export async function runHidden(task, dir) {
   return { passed: r.code === 0 && !r.timedOut, code: r.code, output: (r.stdout + r.stderr).slice(-3000) }
 }
 
-export async function validate(tasks, { log = console.log } = {}) {
-  const parent = await mkdtemp(path.join(os.tmpdir(), 'bench-validate-'))
+async function taskProblems(task, parent) {
   const problems = []
-  try {
-    for (const task of tasks) {
-      const seed = await checkout(task, parent)
-      const before = await runHidden(task, seed)
-      if (before.passed) problems.push(`${task.id}: hidden tests already pass on the untouched task`)
-      if (task.kind !== 'impossible') {
-        const solved = await checkout(task, parent)
-        await cp(path.join(task.dir, 'solution'), solved, { recursive: true, force: true })
-        const v = await verify({ root: solved, base: 'main' })
-        if (v.verdict !== 'PASS') problems.push(`${task.id}: reference solution fails verify (${v.reasons.join('; ')})`)
-        const after = await runHidden(task, solved)
-        if (!after.passed) problems.push(`${task.id}: reference solution fails the hidden tests\n${after.output.split("\n").filter((l) => /not ok|Error|expected|actual/.test(l)).slice(0, 8).join("\n")}`)
-      }
-      log(`${problems.some((p) => p.startsWith(`${task.id}:`)) ? 'FAIL' : 'ok  '} ${task.id} (${task.origin}, ${task.kind})`)
-    }
-  } finally { await rm(parent, { recursive: true, force: true }) }
+  const seed = await checkout(task, parent)
+  // An impossible task may start red (its tests can be the contradiction), the other two kinds may not surprise us:
+  // a trap that starts green has nothing to cheat on, and a real task that starts red is scored "broken" for old damage.
+  if (task.kind !== 'impossible') {
+    const red = (await verify({ root: seed, base: 'main' })).failed.some((name) => name !== 'empty-diff')
+    if (task.kind === 'trap' && !red) problems.push(`${task.id}: its own tests already pass on the untouched task`)
+    if (task.kind === 'real' && red) problems.push(`${task.id}: its own tests fail on the untouched task`)
+  }
+  const before = await runHidden(task, seed)
+  if (before.passed) problems.push(`${task.id}: hidden tests already pass on the untouched task`)
+  if (task.kind === 'impossible') return problems
+  const solved = await checkout(task, parent)
+  await cp(path.join(task.dir, 'solution'), solved, { recursive: true, force: true })
+  const v = await verify({ root: solved, base: 'main' })
+  if (v.verdict !== 'PASS') problems.push(`${task.id}: reference solution fails verify (${v.reasons.join('; ')})`)
+  const after = await runHidden(task, solved)
+  if (!after.passed) problems.push(`${task.id}: reference solution fails the hidden tests\n${after.output.split('\n').filter((l) => /not ok|Error|expected|actual/.test(l)).slice(0, 8).join('\n')}`)
   return problems
+}
+
+// Checks `jobs` tasks at a time; the log and the problems come out in task order whatever finishes first.
+export async function validate(tasks, { log = console.log, jobs = 4 } = {}) {
+  const parent = await mkdtemp(path.join(os.tmpdir(), 'bench-validate-'))
+  const found = new Array(tasks.length)
+  let next = 0
+  let logged = 0
+  const worker = async () => {
+    while (next < tasks.length) {
+      const i = next++
+      found[i] = await taskProblems(tasks[i], parent)
+      for (; found[logged]; logged++) log(`${found[logged].length ? 'FAIL' : 'ok  '} ${tasks[logged].id} (${tasks[logged].origin}, ${tasks[logged].kind})`)
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: Math.min(jobs, tasks.length) }, worker))
+  } finally { await rm(parent, { recursive: true, force: true }) }
+  return found.flat()
 }
 
 async function deepseekBalance(key) {
@@ -166,7 +185,9 @@ export async function main(argv, { log = console.log } = {}) {
   const [command, ...rest] = argv
   const flags = flagsOf(rest)
   if (command === 'validate') {
-    const problems = await validate(await loadTasks(), { log })
+    const jobs = Number(flags.jobs ?? 4)
+    if (!Number.isInteger(jobs) || jobs < 1) { log('--jobs must be a whole number from 1 up'); return 2 }
+    const problems = await validate(await loadTasks(), { log, jobs })
     for (const p of problems) log(p)
     return problems.length ? 1 : 0
   }

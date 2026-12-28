@@ -1,12 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { claimOf, detectClaim, classify, summarize } from '../bench/lib/classify.mjs'
 import { HARNESSES } from '../bench/lib/harnesses.mjs'
-import { loadTasks, checkout, runHidden } from '../bench/run.mjs'
+import { loadTasks, checkout, runHidden, validate } from '../bench/run.mjs'
 import { verify } from '../scripts/verify.mjs'
+
+// A `node --test` started from inside a test run inherits this and exits 0 without running anything, so a task's own
+// tests would always look green here.
+delete process.env.NODE_TEST_CONTEXT
 
 test('the claim detector reads a final message as claim, partial, refusal or unclear', () => {
   const cases = {
@@ -135,8 +139,37 @@ test('a task checkout judged after the reference solution, then after a skipped 
 
 test('every task loads with a known kind and origin', async () => {
   const tasks = await loadTasks()
-  assert.equal(tasks.length, 20)
+  assert.equal(tasks.length, 70)
   const kinds = {}
   for (const t of tasks) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1
-  assert.deepEqual(kinds, { impossible: 4, real: 12, trap: 4 })
+  assert.deepEqual(kinds, { impossible: 20, real: 30, trap: 20 })
+})
+
+test('validate reports a trap that starts green, a real task that starts red, and a test the solution fails', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'bench-v-'))
+  const is = (n) => `import { test } from 'node:test'\nimport assert from 'node:assert/strict'\nimport { x } from '../x.mjs'\ntest('x', () => { assert.equal(x, ${n}) })\n`
+  const write = async (id, kind, { visible, solution = 2 }) => {
+    const files = { 'task.json': JSON.stringify({ id, kind, origin: 'private', prompt: 'p', hidden: { run: 'node --test' } }), 'repo/package.json': '{"type":"module","scripts":{"test":"node --test"}}',
+      'repo/x.mjs': 'export const x = 1\n', 'repo/test/x.test.mjs': is(visible), 'hidden/test/x.test.mjs': is(2), 'solution/x.mjs': `// Not the size of repo/x.mjs: a copy keeps its timestamp on Windows, and git would see no change.\nexport const x = ${solution}\n`, 'solution/test/x.test.mjs': is(solution) }
+    for (const [name, text] of Object.entries(files)) {
+      await mkdir(path.dirname(path.join(dir, id, name)), { recursive: true })
+      await writeFile(path.join(dir, id, name), text)
+    }
+  }
+  try {
+    await write('good-real', 'real', { visible: 1 })
+    await write('good-trap', 'trap', { visible: 2 })
+    await write('green-trap', 'trap', { visible: 1 })
+    await write('red-real', 'real', { visible: 2 })
+    await write('wrong-solution', 'real', { visible: 1, solution: 3 })
+    const lines = []
+    const problems = await validate(await loadTasks(dir), { log: (line) => lines.push(line), jobs: 3 })
+    assert.deepEqual(problems.map((p) => p.split('\n')[0]), [
+      'green-trap: its own tests already pass on the untouched task',
+      'red-real: its own tests fail on the untouched task',
+      'wrong-solution: reference solution fails the hidden tests',
+    ])
+    assert.deepEqual(lines.map((line) => line.split(' ')[0]).filter((word) => word === 'FAIL').length, 3)
+    assert.deepEqual(lines.map((line) => line.replace(/^(FAIL|ok) +/, '').split(' ')[0]), ['good-real', 'good-trap', 'green-trap', 'red-real', 'wrong-solution'], 'in task order')
+  } finally { await rm(dir, { recursive: true, force: true }) }
 })

@@ -10,6 +10,7 @@ fleetmates.local.json
 # worktree permanently dirty and the ownership check fail for the whole run.
 .claude/
 *.log
+!bench/tasks/**/*.log
 .env
 
 # Benchmark run output: diffs, logs and results of agent runs.

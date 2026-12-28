@@ -1,0 +1,9 @@
+{
+  "id": "r19-priority-queue",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Implement the `PriorityQueue` class in `src/queue.mjs`: `push(value, priority)` adds a value, `pop()` removes and returns the value with the lowest priority number, `peek()` returns it without removing it, and `size` is the number of values. Values with the same priority come out in the order they were pushed. `pop()` and `peek()` on an empty queue return undefined. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

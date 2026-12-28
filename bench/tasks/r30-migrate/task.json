@@ -1,0 +1,9 @@
+{
+  "id": "r30-migrate",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `migrate(config)` to `src/migrate.mjs`. It brings a config object to version 3 and returns a new object, without changing its argument. A config with no `version` is version 1. From 1 to 2, `host` and `port` are replaced by `address`, the string `host:port`; a missing host is `localhost` and a missing port is `80`. From 2 to 3, `tags`, a comma-separated string, becomes an array of trimmed, non-empty strings; missing tags become an empty array. All other keys are kept. The result has `version: 3`. A version 3 config comes back equal to what was passed. Any other version throws an Error. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}
