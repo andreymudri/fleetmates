@@ -10,6 +10,7 @@ recipe that failed because it was out of date.
 | # | Change | Commit | Defects missed by the suite | False alarms | Time | Tokens | Evidence kept at |
 |---|---|---|---|---|---|---|---|
 | 1 | Locked Destructive "Allow once" looks disabled | `88ebc4c1` | 0 in the change. The defect it fixes was found by the skill's first run (`4d89ff98`), with the e2e specs green | 0. A colour read during a fade looked wrong and was cleared by a second run | about 6 min, 2 runs | not measured | `.deck-verify/20261228T153125Z-88ebc4c1`, on the machine that ran it |
+| 3 | The confirm label uses the singular for one | `618c9811` | 0 in the change. The defect it fixes was seen in a screenshot of the first run, and an integration test expected the wrong text | 0 | under 1 min, 1 run | not measured | `.deck-verify/20261228T170527Z-618c9811`, on the machine that ran it |
 
 Time runs from `start` to the report. For tokens, use the session's own usage figure, and write "not measured" when
 there is none.
