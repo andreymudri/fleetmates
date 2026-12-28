@@ -32,6 +32,21 @@ export function ExtensionScanNotice({ request, lang = 'en' }) {
     : `Next: review the extension. Scan ${checked ? 'completed' : 'unverified'}: ${count} findings. Executable code needs review.`)
 }
 
+// The path between two node boxes (130 x 44, lanes 180 apart, rows 70 apart). Nodes are drawn over the lines, so a line
+// that ran behind a third node would read as two dependencies. Within a lane it bows out to the right, further for a
+// longer span; past a lane it runs through the gap between two rows.
+function edgePath(one, other) {
+  const [a, b] = one.x <= other.x ? [one, other] : [other, one]
+  const right = a.x + 130, y1 = a.y + 20, y2 = b.y + 20
+  if (a.x === b.x) {
+    const out = right + Math.min(12 + Math.abs(b.y - a.y) / 70 * 4, 24)
+    return `M${right} ${y1} C${out} ${y1} ${out} ${y2} ${right} ${y2}`
+  }
+  if (b.x - a.x === 180) return `M${right} ${y1} L${b.x} ${y2}`
+  const gap = b.y < a.y ? a.y - 13 : a.y + 57
+  return `M${right} ${y1} C${right + 25} ${y1} ${right + 25} ${gap} ${right + 50} ${gap} H${b.x - 50} C${b.x - 25} ${gap} ${b.x - 25} ${y2} ${b.x} ${y2}`
+}
+
 export function NativeDiagram({ diagram, lang = 'en' }) {
   let data
   try { data = validateDiagram(diagram) } catch { return h('p', null, lang === 'pt' ? 'Diagrama indisponível.' : 'Diagram unavailable.') }
@@ -45,8 +60,7 @@ export function NativeDiagram({ diagram, lang = 'en' }) {
   const width = Math.max(200, lanes.length * 180), height = Math.max(100, Math.max(0, ...counts.values()) * 70 + 40)
   return h('div', { className: 'fleet-diagram' }, h('svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': lang === 'pt' ? 'Etapas e dependências' : 'Phases and dependencies' },
     h('g', { className: 'fleet-diagram-edges' }, ...data.edges.map((edge, i) => {
-      const from = positions.get(edge.from), to = positions.get(edge.to)
-      return h('line', { key: i, x1: from.x + 130, y1: from.y + 20, x2: to.x, y2: to.y + 20, stroke: 'currentColor' })
+      return h('path', { key: i, d: edgePath(positions.get(edge.from), positions.get(edge.to)), fill: 'none', stroke: 'currentColor' })
     })),
     ...data.nodes.map(node => {
       const at = positions.get(node.id)
