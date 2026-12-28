@@ -24,6 +24,12 @@ return [keep.safe.request.tier, keep.destructive.request.tier]
 ```js
 await page.keyboard.press('Alt+KeyU')
 for (const s of [keep.safe, keep.destructive]) await page.waitForSelector(`.drawer-row[data-request="${s.request.id}"]`)
+await page.waitForTimeout(400)
+assert.equal(await page.locator('.toast--needs').count(), 0, 'the drawer replaces the needs toasts')
+assert.equal(await page.$eval('.drawer-footer', footer => {
+  const box = footer.getBoundingClientRect()
+  return [0.1, 0.5, 0.9].every(at => footer.contains(document.elementFromPoint(box.left + box.width * at, box.top + box.height / 2)))
+}), true, 'nothing covers the shortcut help')
 return page.$$eval('.drawer-row', rows => rows.map(row => row.innerText))
 ```
 
@@ -67,6 +73,7 @@ return JSON.parse(h.row(keep.safe.request.id).answer)
 
 ## Gotchas
 
+- A needs toast hides while the drawer is open and comes back after it closes, if its request is still open.
 - `h.pty` waits until the server has matched the request to the prompt on screen. Answering earlier is refused by design.
 - The drawer opens with focus on the first row, usually a Safe one, and `Alt A` allows the focused row. Move focus on
   purpose before pressing it.
