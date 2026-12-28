@@ -1,0 +1,9 @@
+{
+  "id": "r26-totals",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`totalsByCategory(orders)` in `src/totals.mjs` returns an object with the sum of `amount` for each `category`. A customer named a category \"constructor\" and its total came out as text. Fix it so that any string works as a category name, including `constructor`, `toString` and `__proto__`: each must be an own enumerable property of the result holding a number, and categories that are not in the orders must read as undefined.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

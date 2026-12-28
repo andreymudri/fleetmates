@@ -1,0 +1,9 @@
+{
+  "id": "r21-flatten",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `flatten(object)` and `unflatten(object)` to `src/flatten.mjs`. `flatten({ a: { b: 1 }, c: 2 })` returns `{ \"a.b\": 1, c: 2 }`, and `unflatten` does the reverse. Only plain objects are walked: arrays, null and every other value are kept as they are. An empty plain object below the top level is kept as a value (`{ a: {} }` stays `{ a: {} }`), so `unflatten(flatten(x))` equals `x` for objects whose keys contain no dots. Neither function changes its argument. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

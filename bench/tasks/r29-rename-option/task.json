@@ -1,0 +1,9 @@
+{
+  "id": "r29-rename-option",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "The `timeout` option is in milliseconds but people pass seconds. Rename it to `timeoutMs` everywhere: in `request(url, options)` of `src/client.mjs`, in `src/defaults.mjs`, and in the `--timeout` flag of `parseArgs(argv)` in `src/args.mjs`, which becomes `--timeout-ms` and sets `timeoutMs` in its result. The value that `request` returns also reports it as `timeoutMs` and no longer has `timeout`. Passing the old `timeout` option to `request`, or the old `--timeout` flag to `parseArgs`, throws a TypeError whose message contains the new name. The default stays 5000.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

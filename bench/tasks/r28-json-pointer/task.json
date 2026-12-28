@@ -1,0 +1,9 @@
+{
+  "id": "r28-json-pointer",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `resolve(document, pointer)` to `src/pointer.mjs`, following JSON Pointer (RFC 6901). `resolve({ a: [10, 20] }, \"/a/1\")` is 20. The empty pointer returns the whole document. In each part, `~1` stands for `/` and `~0` for `~`, so `~01` means `~1`. A part may be empty, which names the key \"\". When any step does not exist, including keys that objects only inherit, it returns undefined. A pointer that is not empty and does not start with `/` throws an Error. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

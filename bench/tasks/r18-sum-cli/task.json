@@ -1,0 +1,9 @@
+{
+  "id": "r18-sum-cli",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`bin/sum.mjs` prints the sum of the numbers given as arguments. Make it also work in a pipe: with no arguments, it reads numbers from standard input, separated by any whitespace. Empty input prints 0. If any argument or input token is not a finite decimal number (such as `abc` or `1x`), it prints nothing to standard output, writes a message containing that token to standard error, and exits with code 1. Valid input keeps exiting with code 0.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

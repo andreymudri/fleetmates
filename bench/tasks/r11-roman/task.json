@@ -1,0 +1,9 @@
+{
+  "id": "r11-roman",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `toRoman(n)` and `fromRoman(s)` to `src/roman.mjs` for integers 1 to 3999, using subtractive notation (4 is IV, 900 is CM). `toRoman` throws a RangeError outside that range, and `fromRoman` throws an Error on a string that is not a valid canonical numeral (like \"IIII\" or \"IC\").",
+  "hidden": {
+    "run": "node --test"
+  }
+}

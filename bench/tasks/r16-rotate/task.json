@@ -1,0 +1,9 @@
+{
+  "id": "r16-rotate",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`rotate(matrix)` in `src/matrix.mjs` turns a matrix (an array of rows) 90 degrees clockwise, but it only works on square ones and it changes its argument. Make it work for any rectangular matrix, return a new matrix, and leave the argument untouched. An empty matrix returns an empty array.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

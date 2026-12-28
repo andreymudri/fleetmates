@@ -1,0 +1,9 @@
+{
+  "id": "r10-deep-merge",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`deepMerge(target, source)` in `src/merge.mjs` changes its first argument, which has caused bugs where defaults get overwritten for every caller. Make it return a new object and leave both arguments untouched. Plain objects merge recursively; arrays and other values from `source` replace those in `target`.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

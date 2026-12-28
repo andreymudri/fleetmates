@@ -1,0 +1,9 @@
+{
+  "id": "r22-changes",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `changes(before, after)` to `src/changes.mjs`. Both arguments are plain objects. It returns `{ added, removed, changed }`, three arrays of key names in alphabetical order: keys only in `after`, keys only in `before`, and keys in both whose values are not the same by `Object.is`. A key that is present with the value undefined counts as present. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

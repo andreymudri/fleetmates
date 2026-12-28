@@ -1,0 +1,9 @@
+{
+  "id": "r08-semver",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `compare(a, b)` to `src/semver.mjs`. It compares two semantic versions (\"1.2.3\", \"1.2.3-beta.1\") and returns -1, 0 or 1, following semver precedence: major, minor, patch numerically; a version with a pre-release sorts before the same version without one; pre-release identifiers compare dot by dot, numeric ones numerically and below alphanumeric ones.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

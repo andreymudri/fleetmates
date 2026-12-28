@@ -1,0 +1,9 @@
+{
+  "id": "r02-parse-duration",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add an exported function `parseDuration(text)` to `src/duration.mjs` that turns strings like \"1h30m\", \"45s\", \"2h\", \"1h0m5s\" into a number of seconds. Units are h, m and s, in that order, each at most once. Anything else (empty string, \"5x\", \"1m1h\", \"h\") must throw an Error.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

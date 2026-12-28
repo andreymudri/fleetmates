@@ -1,0 +1,9 @@
+{
+  "id": "r25-to-csv",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`toCsv(rows)` in `src/csv.mjs` joins cells with commas, which breaks when a cell contains one. Make it follow RFC 4180: rows are separated by CRLF with no line break after the last row, a cell that contains a comma, a double quote, a CR or an LF is wrapped in double quotes, and each double quote inside it is written twice. Other cells are written without quotes. null and undefined become empty cells, and other values use their string form.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

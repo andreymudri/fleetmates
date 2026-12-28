@@ -1,0 +1,9 @@
+{
+  "id": "r24-rle",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `encode(text)` and `decode(pairs)` to `src/rle.mjs`. `encode` returns the runs of equal characters as `[character, count]` pairs, so \"aab\" becomes `[[\"a\", 2], [\"b\", 1]]`, and an empty string gives an empty array. `decode` turns the pairs back into the text. A character is a Unicode code point, so an emoji such as \"😀\" is one character and is never split. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

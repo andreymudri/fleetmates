@@ -1,0 +1,9 @@
+{
+  "id": "r04-count-json",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`bin/count.mjs` prints the number of words in the file given as its argument. Add a `--json` flag: with it, the output is one line of JSON, `{\"words\": N, \"lines\": M}`, where M is the number of lines. Without the flag the output stays as it is.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

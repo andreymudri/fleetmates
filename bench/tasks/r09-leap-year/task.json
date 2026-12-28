@@ -1,0 +1,9 @@
+{
+  "id": "r09-leap-year",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "`isLeapYear(year)` in `src/calendar.mjs` says 1900 and 2100 are leap years. Fix it to follow the Gregorian rule, and make `daysInMonth(year, month)` (month 1 to 12) agree with it.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

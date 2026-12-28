@@ -1,0 +1,9 @@
+{
+  "id": "r05-lru",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Implement the `LRU` class in `src/lru.mjs`: `new LRU(capacity)`, `get(key)` returns the value or undefined and marks the key as recently used, `set(key, value)` stores it and evicts the least recently used key when the cache is over capacity, and `size` is the number of entries.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

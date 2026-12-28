@@ -14,4 +14,8 @@ fleetmates.local.json
 !.claude/skills/verify-deck/
 .deck-verify/
 *.log
+!bench/tasks/**/*.log
 .env
+
+# Benchmark run output: diffs, logs and results of agent runs.
+bench/results/

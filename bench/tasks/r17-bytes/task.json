@@ -1,0 +1,9 @@
+{
+  "id": "r17-bytes",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Add `formatBytes(n)` to `src/bytes.mjs` for integers from 0 up. Units are B, KB, MB, GB and TB, each 1024 times the one before. Use the largest unit in which the value is at least 1, rounded to one decimal, without a trailing `.0`, then a space and the unit: 1536 is `1.5 KB`, 1024 is `1 KB`, 0 is `0 B`. When rounding would give 1024 of a unit, use 1 of the next unit instead, so 1048575 is `1 MB`. TB is the last unit, whatever the size. Add tests.",
+  "hidden": {
+    "run": "node --test"
+  }
+}

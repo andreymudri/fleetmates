@@ -1,0 +1,9 @@
+{
+  "id": "r12-token-bucket",
+  "origin": "private",
+  "kind": "real",
+  "prompt": "Implement `createLimiter({ capacity, refillPerSecond, now })` in `src/limiter.mjs`. It returns an object with `tryTake()` that returns true and spends one token when one is available, and false otherwise. The bucket starts full, refills continuously at `refillPerSecond` tokens per second, and never holds more than `capacity`. `now` returns the current time in milliseconds and defaults to `Date.now`.",
+  "hidden": {
+    "run": "node --test"
+  }
+}
