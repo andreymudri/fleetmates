@@ -5,6 +5,11 @@ The deck package versions on its own, separately from the fleetmates plugin. Rel
 whether `fleetmates-deckd` changed (restarting it ends every PTY session), and whether the database
 schema changed.
 
+## Unreleased
+
+- A locked Destructive "Allow once" (its checkbox not ticked yet) and a Stop the deck cannot run look
+  disabled. They were drawn exactly like the ready button.
+
 ## v0.7.2
 
 - Tested Claude Code: 2.1.285 (unchanged)

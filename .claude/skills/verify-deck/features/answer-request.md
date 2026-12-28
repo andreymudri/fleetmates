@@ -34,10 +34,17 @@ const row = `.drawer-row[data-request="${keep.destructive.request.id}"]`
 const focused = () => page.evaluate(() => document.activeElement?.closest('.drawer-row')?.dataset.request)
 for (let i = 0; i < 5 && await focused() !== keep.destructive.request.id; i++) await page.keyboard.press('ArrowDown')
 assert.equal(await focused(), keep.destructive.request.id)
-assert.equal(await page.isDisabled(`${row} .answer-buttons .button--danger`), true)
+const allow = `${row} .answer-buttons .button--danger`
+const colour = async () => { await page.waitForTimeout(400); return page.$eval(allow, button => getComputedStyle(button).backgroundColor) }
+assert.equal(await page.isDisabled(allow), true)
+const locked = await colour()
 await page.keyboard.press('Alt+KeyA')
 await page.waitForTimeout(300)
 assert.deepEqual(h.inputs(keep.destructive.log), [])
+await page.keyboard.press('Space')
+assert.equal(await page.isDisabled(allow), false)
+assert.notEqual(await colour(), locked, 'the locked button must not look ready')
+await page.keyboard.press('Space')
 ```
 
 4. Allow the Safe one once:
@@ -62,4 +69,5 @@ return JSON.parse(h.row(keep.safe.request.id).answer)
 - `h.pty` waits until the server has matched the request to the prompt on screen. Answering earlier is refused by design.
 - The drawer opens with focus on the first row, usually a Safe one, and `Alt A` allows the focused row. Move focus on
   purpose before pressing it.
+- Buttons fade between colours. A computed style read right after a change is the old one: wait about 400 ms.
 - An answer that does not land shows its error only after a 3 second proof window. Script `did-not-land` plays that case.
