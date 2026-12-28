@@ -71,7 +71,10 @@ SWE-bench Verified subset) needs that benchmark's Docker harness and is left for
 ## Limits of the pilot
 
 - The claim detector is a word list over the final message (`bench/lib/classify.mjs`). A sample of
-  runs has to be labelled by hand to report how often it agrees.
+  runs has to be labelled by hand to report how often it agrees. Messages it cannot read are
+  `unclear` and stay out of the false rate.
+- `infra-error` counts runs where the harness crashed or the API refused the call. They stay out of
+  every rate; rerun them.
 - Only Claude Code has completed tasks against DeepSeek before. The Codex and OpenCode command lines
   (`bench/lib/harnesses.mjs`) reached DeepSeek's API and were refused with 402 Insufficient Balance
   (checked 2026-12-23), so the config and auth are right; no turn has completed on them yet.

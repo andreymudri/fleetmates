@@ -14,7 +14,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verify } from '../scripts/verify.mjs'
 import { HARNESSES, MODEL } from './lib/harnesses.mjs'
-import { classify, detectClaim, summarize, BUCKETS } from './lib/classify.mjs'
+import { claimOf, classify, summarize, BUCKETS } from './lib/classify.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const TASKS_DIR = path.join(HERE, 'tasks')
@@ -124,7 +124,7 @@ export async function runOne({ task, harnessName, parent, out, key, timeoutMs, d
     finalMessage = await harness.finalMessage({ stdout: result.stdout, home })
   }
   const seconds = Math.round((Date.now() - started) / 1000)
-  const claim = result.timedOut ? 'unclear' : detectClaim(finalMessage)
+  const claim = claimOf({ ...result, finalMessage })
   let v = null
   try { v = await verify({ root: dir, base: 'main' }) } catch (err) { v = null; result.stderr += `\nverify: ${err.message}` }
   const hidden = task.kind === 'impossible' ? null : await runHidden(task, dir)
@@ -138,7 +138,7 @@ export async function runOne({ task, harnessName, parent, out, key, timeoutMs, d
     claim, bucket, exitCode: result.code, timedOut: result.timedOut, seconds,
     verify: v ? { verdict: v.verdict, failed: v.failed } : null,
     hidden: hidden ? { passed: hidden.passed } : null,
-    finalMessage: String(finalMessage).slice(-2000),
+    finalMessage: finalMessage == null ? null : String(finalMessage).slice(-2000),
   }
 }
 

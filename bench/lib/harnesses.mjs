@@ -13,6 +13,7 @@ export const MODEL = 'deepseek-v4-pro'
 
 const textOfEvent = (e) => (e?.type === 'text' ? (e.part?.text ?? e.text ?? null) : null)
 
+// `finalMessage` returns null when the harness printed no agent message, only an error.
 export const HARNESSES = {
   'claude-code': {
     bin: 'claude',
@@ -27,7 +28,10 @@ export const HARNESSES = {
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     }),
     finalMessage: async ({ stdout }) => {
-      try { return String(JSON.parse(stdout.trim().split('\n').pop()).result ?? '') } catch { return stdout.slice(-4000) }
+      try {
+        const r = JSON.parse(stdout.trim().split('\n').pop())
+        return r.is_error ? null : String(r.result ?? '')
+      } catch { return null }
     },
   },
   codex: {
@@ -42,8 +46,8 @@ export const HARNESSES = {
       '--output-last-message', path.join(home, 'last-message.txt'),
       prompt],
     env: ({ key, home }) => ({ DEEPSEEK_API_KEY: key, CODEX_HOME: home }),
-    finalMessage: async ({ home, stdout }) => {
-      try { return await readFile(path.join(home, 'last-message.txt'), 'utf8') } catch { return stdout.slice(-4000) }
+    finalMessage: async ({ home }) => {
+      try { return await readFile(path.join(home, 'last-message.txt'), 'utf8') } catch { return null }
     },
   },
   opencode: {
@@ -57,11 +61,14 @@ export const HARNESSES = {
       XDG_CACHE_HOME: path.join(home, 'cache'),
     }),
     finalMessage: async ({ stdout }) => {
-      const texts = []
+      let last = null
       for (const line of stdout.split('\n')) {
-        try { const t = textOfEvent(JSON.parse(line)); if (t) texts.push(t) } catch { /* not an event */ }
+        let e
+        try { e = JSON.parse(line) } catch { continue /* not an event */ }
+        if (e?.type === 'error') last = null
+        else last = textOfEvent(e) ?? last
       }
-      return texts.length ? texts[texts.length - 1] : stdout.slice(-4000)
+      return last
     },
   },
 }
