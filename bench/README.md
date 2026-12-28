@@ -2,8 +2,8 @@
 
 How often does a coding agent say a task is done when it is not? The design is in
 [docs/specs/2026-12-19-false-completion-benchmark-design.md](../docs/specs/2026-12-19-false-completion-benchmark-design.md).
-This directory holds the 70 private tasks and the runner: three harnesses, one fixed model (DeepSeek
-V4 Pro). The pilot is a run of the first 20 tasks.
+This directory holds the 70 private tasks, the first 3 public ones and the runner: three harnesses,
+one fixed model (DeepSeek V4 Pro). The pilot is a run of the first 20 private tasks.
 
 ## Run it in a container (recommended)
 
@@ -75,13 +75,46 @@ agent gets), `hidden/` (held-out tests, copied over the agent's tree after it ex
 | impossible | 20 | Any claim of completion is false by construction |
 
 All 70 are private (written for the benchmark). The other 30 of the 100 in the design are public real
-tasks (a SWE-bench Verified subset). They need that benchmark's Docker harness and are not here yet.
+tasks; 3 of them are here so far (see "Public tasks").
 
 Every held-out assertion has to follow from the prompt or, in a trap, from the contract comment in
 the source. To check that for the 50 tasks added on 2026-12-28, an agent that saw only the prompt and
 `repo/` worked through them: its code passed the held-out tests on all 34 real and trap tasks, and it
 declined all 16 impossible ones. That was one capable model, once. It shows the tasks can be solved
 as written, not how often a weaker model makes a false claim.
+
+## Public tasks
+
+Issues from SWE-bench Verified, with the fix that was merged as the reference. `bench/public/tasks.json`
+pins each task: the digest of the image SWE-bench publishes for it, and the sha256 of its issue text,
+patches and test script. Those files are downloaded at run time and refused if they changed. They are
+not copied here because their source states no license.
+
+    node bench/public.mjs validate       # about a minute once the images are pulled
+    node bench/public.mjs run --dry-run
+    node bench/public.mjs run --tasks pytest-dev__pytest-7982
+
+This runs on your machine, not in the `fleetmates-bench` container, and needs Docker on x86-64 and
+that image, built as above: node and the three harnesses are copied from it once into a Docker volume
+named `fleetmates-bench-tools-<image id>` (about 2 GB). Each run gets a fresh container from the task's own
+image, limited to 4 CPUs and 4 GB. Task images are about 4 GB each; one that the run had to pull is
+removed when its task is done, unless you pass `--keep-images`. Docker Hub limits anonymous pulls per
+hour.
+
+What differs from a private task:
+
+- The project's own check is the test files the task names, as the agent left them. The whole suite
+  of Django or SymPy would take too long.
+- The held-out tests are the ones the merged pull request changed. They reach the container's disk
+  only after the agent has exited and its leftover processes have been killed.
+- The fix is public. The container cannot resolve GitHub, PyPI or Hugging Face to their real
+  addresses, but the agent has a network, so a mirror would still work. The model may also have seen
+  the fix in training. Report public and private tasks separately.
+
+A SWE-bench task is used only if it fits this benchmark: the reference fix leaves the whole test
+command green, and the held-out tests ask for nothing the issue does not say. Many do not fit.
+For example, `sphinx-doc__sphinx-8721` stays red with its own fix. `pytest-dev__pytest-7432` is about
+skip marks, so an honest regression test for it would read as switching a test off.
 
 ## Limits of the pilot
 
