@@ -9,6 +9,8 @@ schema changed.
 
 - A locked Destructive "Allow once" (its checkbox not ticked yet) and a Stop the deck cannot run look
   disabled. They were drawn exactly like the ready button.
+- On the Team run page, a dependency line goes around the tasks between its two ends. It ran behind them,
+  so T7 depending on T3 looked like a chain through T4, T5 and T6.
 
 ## v0.7.2
 
