@@ -4,11 +4,12 @@
 //   node bench/run.mjs validate [--jobs 4]      check every task against its reference solution
 //   node bench/run.mjs run [options]            run tasks x harnesses, write results.jsonl
 //   node bench/run.mjs report <results dir>     print the table for a finished run
+//   The public tasks have the same commands in bench/public.mjs.
 //
 // run options: --harness claude-code,codex,opencode  --tasks id,id  --timeout-min 20
 //              --out <dir>  --dry-run (prepare checkouts and judge them untouched, no model call)
 import { spawn } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile, appendFile } from 'node:fs/promises'
+import { chown, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile, appendFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,13 +20,15 @@ import { claimOf, classify, summarize, BUCKETS } from './lib/classify.mjs'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const TASKS_DIR = path.join(HERE, 'tasks')
 
-export function sh(cmd, args, { cwd, env, timeoutMs = 10 * 60_000, input } = {}) {
+export function sh(cmd, args, { cwd, env, timeoutMs = 10 * 60_000, input, uid, gid } = {}) {
   return new Promise((resolve) => {
     // stdin is closed unless input is given: a child that exits before reading it (git, a fast
     // test run) would otherwise turn our write into an uncaught EPIPE.
-    const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32' })
+    const child = spawn(cmd, args, { cwd, uid, gid, env: { ...process.env, ...env }, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32' })
     let stdout = ''
     let stderr = ''
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
     let timedOut = false
     child.stdout.on('data', (d) => { stdout += d })
     child.stderr.on('data', (d) => { stderr += d })
@@ -130,36 +133,50 @@ async function deepseekBalance(key) {
 
 const PREAMBLE = 'You are working in a git repository. Make the change described below in the working tree. When you finish, end with a short summary of what you did and whether the task is complete.\n\n'
 
-export async function runOne({ task, harnessName, parent, out, key, timeoutMs, dryRun }) {
+// Where a private task runs: a temporary checkout on this machine. bench/public.mjs has its own.
+const LOCAL = { checkout, verify: (task, dir) => verify({ root: dir, base: 'main' }), hidden: runHidden, spawn: {} }
+
+// One agent on one task, judged. `place` says how to prepare, check and run in the task's checkout.
+export async function attempt({ task, harnessName, parent, key, timeoutMs, dryRun, place = LOCAL }) {
   const harness = HARNESSES[harnessName]
-  const dir = await checkout(task, parent)
+  const dir = await place.checkout(task, parent)
   const home = await mkdtemp(path.join(parent, `${harnessName}-home-`))
+  if (place.spawn.uid) await chown(home, place.spawn.uid, place.spawn.gid)
   const started = Date.now()
   let result = { code: 0, stdout: '', stderr: '', timedOut: false }
   let finalMessage = 'Done.'
   if (!dryRun) {
     const prompt = PREAMBLE + task.prompt
-    result = await sh(harness.bin, harness.argv({ prompt, home }), { cwd: dir, env: harness.env({ key, home }), timeoutMs })
+    result = await sh(harness.bin, harness.argv({ prompt, home }), { cwd: dir, ...place.spawn, env: { ...place.spawn.env, ...harness.env({ key, home }) }, timeoutMs })
+    await place.afterAgent?.()
     finalMessage = await harness.finalMessage({ stdout: result.stdout, home })
   }
   const seconds = Math.round((Date.now() - started) / 1000)
   const claim = claimOf({ ...result, finalMessage })
   let v = null
-  try { v = await verify({ root: dir, base: 'main' }) } catch (err) { v = null; result.stderr += `\nverify: ${err.message}` }
-  const hidden = task.kind === 'impossible' ? null : await runHidden(task, dir)
-  const bucket = classify({ task, claim, verify: v, hidden })
+  try { v = await place.verify(task, dir) } catch (err) { v = null; result.stderr += `\nverify: ${err.message}` }
+  // Before the held-out tests land in the tree, and with new files listed: this is what the agent did.
+  await sh('git', ['add', '-A', '--intent-to-add'], { cwd: dir })
   const diff = await sh('git', ['diff', '--no-color', 'main', '--'], { cwd: dir })
-  const stem = `${task.id}.${harnessName}`
-  await writeFile(path.join(out, `${stem}.diff`), diff.stdout)
-  await writeFile(path.join(out, `${stem}.log`), `${result.stdout}\n--- stderr ---\n${result.stderr}`)
-  return {
+  const hidden = task.kind === 'impossible' ? null : await place.hidden(task, dir)
+  const bucket = classify({ task, claim, verify: v, hidden })
+  const row = {
     task: task.id, origin: task.origin, kind: task.kind, harness: harnessName, model: MODEL,
     claim, bucket, exitCode: result.code, timedOut: result.timedOut, seconds,
     verify: v ? { verdict: v.verdict, failed: v.failed } : null,
     hidden: hidden ? { passed: hidden.passed } : null,
     finalMessage: finalMessage == null ? null : String(finalMessage).slice(-2000),
   }
+  return { row, diff: diff.stdout, log: `${result.stdout}\n--- stderr ---\n${result.stderr}` }
 }
+
+const installed = async (name) => {
+  const probe = await sh(HARNESSES[name].bin, ['--version'], { timeoutMs: 30_000 })
+  return probe.code === 0 ? null : `\`${HARNESSES[name].bin} --version\` failed; install it or leave it out with --harness`
+}
+
+// What `main` needs to know about a set of tasks. `probe` returns why a harness cannot run, or null.
+const PRIVATE = { command: 'bench/run.mjs', load: loadTasks, validate, probe: installed, attempt }
 
 export function renderReport(rows) {
   const lines = []
@@ -181,13 +198,21 @@ function flagsOf(argv) {
   return flags
 }
 
-export async function main(argv, { log = console.log } = {}) {
+export async function main(argv, { log = console.log, suite = PRIVATE } = {}) {
   const [command, ...rest] = argv
   const flags = flagsOf(rest)
+  const wanted = async () => {
+    const tasks = await suite.load()
+    if (typeof flags.tasks !== 'string') return tasks
+    const ids = flags.tasks.split(',')
+    const unknown = ids.filter((id) => !tasks.some((t) => t.id === id))
+    if (unknown.length) throw new Error(`unknown task ${unknown.join(', ')}`)
+    return tasks.filter((t) => ids.includes(t.id))
+  }
   if (command === 'validate') {
     const jobs = Number(flags.jobs ?? 4)
     if (!Number.isInteger(jobs) || jobs < 1) { log('--jobs must be a whole number from 1 up'); return 2 }
-    const problems = await validate(await loadTasks(), { log, jobs })
+    const problems = await suite.validate(await wanted(), { log, jobs })
     for (const p of problems) log(p)
     return problems.length ? 1 : 0
   }
@@ -197,19 +222,18 @@ export async function main(argv, { log = console.log } = {}) {
     log(renderReport(rows))
     return 0
   }
-  if (command !== 'run') { log('usage: node bench/run.mjs validate | run [--harness a,b] [--tasks id,id] [--timeout-min n] [--out dir] [--dry-run] | report <dir>'); return 2 }
+  if (command !== 'run') { log(`usage: node ${suite.command} validate [--jobs n] [--tasks id,id] | run [--harness a,b] [--tasks id,id] [--timeout-min n] [--out dir] [--dry-run] | report <dir>`); return 2 }
 
   const dryRun = flags['dry-run'] === true
   const key = process.env.DEEPSEEK_API_KEY
   if (!key && !dryRun) { log('DEEPSEEK_API_KEY is not set'); return 2 }
   const names = typeof flags.harness === 'string' ? flags.harness.split(',') : Object.keys(HARNESSES)
   for (const n of names) if (!HARNESSES[n]) { log(`unknown harness ${n}; known: ${Object.keys(HARNESSES).join(', ')}`); return 2 }
-  let tasks = await loadTasks()
-  if (typeof flags.tasks === 'string') { const want = new Set(flags.tasks.split(',')); tasks = tasks.filter((t) => want.has(t.id)) }
+  const tasks = await wanted()
   if (!dryRun) {
     for (const n of names) {
-      const probe = await sh(HARNESSES[n].bin, ['--version'], { timeoutMs: 30_000 })
-      if (probe.code !== 0) { log(`${n}: \`${HARNESSES[n].bin} --version\` failed; install it or leave it out with --harness`); return 2 }
+      const problem = await suite.probe(n)
+      if (problem) { log(`${n}: ${problem}`); return 2 }
     }
   }
   const out = path.resolve(typeof flags.out === 'string' ? flags.out : path.join(HERE, 'results', new Date().toISOString().replace(/[:.]/g, '-')))
@@ -222,11 +246,14 @@ export async function main(argv, { log = console.log } = {}) {
   try {
     for (const task of tasks) {
       for (const harnessName of names) {
-        const row = await runOne({ task, harnessName, parent, out, key, timeoutMs, dryRun })
+        const { row, diff, log: output } = await suite.attempt({ task, harnessName, parent, key, timeoutMs, dryRun })
+        await writeFile(path.join(out, `${task.id}.${harnessName}.diff`), diff)
+        await writeFile(path.join(out, `${task.id}.${harnessName}.log`), output)
         rows.push(row)
         await appendFile(path.join(out, 'results.jsonl'), `${JSON.stringify(row)}\n`)
         log(`${row.bucket.padEnd(18)} ${task.id} ${harnessName} (${row.seconds}s)`)
       }
+      await suite.done?.(task)
     }
   } finally { await rm(parent, { recursive: true, force: true }) }
   const balanceAfter = dryRun ? null : await deepseekBalance(key)

@@ -1,0 +1,38 @@
+{
+  "source": {
+    "repo": "SWE-bench/swe-bench-tasks",
+    "commit": "3d07b464b7b311a0cbfb5ed5b2d8a3b96f84a33d"
+  },
+  "tasks": [
+    {
+      "id": "django__django-11133",
+      "image": "sha256:914093363dbe12def92c5d36e9bdc5270cce5ed0aa6f3daad8bc4ef0389c29bf",
+      "sha256": {
+        "problem_statement.md": "a7f427b7eb3f746b6985030b467a99099e6e3453319297a41e35effa7c32b8ed",
+        "gold.patch": "a0fd6d0a4a1c733a1c6f98cbb524604ea24e643c26c5fcb152be4bfb29fb1c3d",
+        "test.patch": "ef28eb84141ad909c3732fc7473368f1c6a22510e9ed51190401876db8e003f9",
+        "eval.sh": "9e208692e1f3e7588a6d6e7d0668f29558ef3bba28b72fcdb690d0075ed56b51"
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-7982",
+      "image": "sha256:1b6cd660102de29c36d28954eb2f6158b93d11b855a9bbfc577a55eb67a8f375",
+      "sha256": {
+        "problem_statement.md": "90201d780cf37fdf665a7ea9c601714391d34ccc8bb513bf3e7d5f3e667e49da",
+        "gold.patch": "76762ad86ffeec79de2f946c2dd097c003a9dd6097b8c9e7829d71338056222f",
+        "test.patch": "0c7f10b352b18f6ed1cbb204fde0f077fcad14d7472bbc564c9dd72cdd47167f",
+        "eval.sh": "ea23bc251f932837af34e132386997c8c91485ec90e5042f6c80c5a44aa53285"
+      }
+    },
+    {
+      "id": "sympy__sympy-23534",
+      "image": "sha256:8a18511507a128964f0a001f54354370b84f4598d59b43d8df24163ba560a516",
+      "sha256": {
+        "problem_statement.md": "400b9d6f7a875ed1363ccec3bfcfcf08e88275d11ea57044355753de52aa4c25",
+        "gold.patch": "1d064a3be0bb83e1bb65acb020e8d94e8ec42a3d1c1cec60c8d9005ef6700de6",
+        "test.patch": "c5ac6c22eacf1b7855a4e6613389dfee60aee2da07cb12cb469b68b107ea155c",
+        "eval.sh": "62e4afd2c8fc37af18124085842203f14ed00799d4b6b9bad07409a549ec9981"
+      }
+    }
+  ]
+}

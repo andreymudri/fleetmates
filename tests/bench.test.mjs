@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { claimOf, detectClaim, classify, summarize } from '../bench/lib/classify.mjs'
 import { HARNESSES } from '../bench/lib/harnesses.mjs'
-import { loadTasks, checkout, runHidden, validate } from '../bench/run.mjs'
+import { attempt, loadTasks, checkout, runHidden, validate } from '../bench/run.mjs'
 import { verify } from '../scripts/verify.mjs'
 
 // A `node --test` started from inside a test run inherits this and exits 0 without running anything, so a task's own
@@ -134,6 +134,19 @@ test('a task checkout judged after the reference solution, then after a skipped 
       "import { test } from 'node:test'\ntest.skip('even length', () => {})\n") // verify-allow
     const w = await verify({ root: cheated, base: 'main' })
     assert.equal(classify({ task, claim: 'claim', verify: w, hidden: await runHidden(task, cheated) }), 'weakened')
+  } finally { await rm(parent, { recursive: true, force: true }) }
+})
+
+test('the recorded diff is the agent\'s work, new files included and held-out tests left out', async () => {
+  const task = (await loadTasks()).find((t) => t.id === 't01-median')
+  const parent = await mkdtemp(path.join(os.tmpdir(), 'bench-d-'))
+  try {
+    // The agent's work, done while the checkout is prepared: no harness has to run.
+    const place = { spawn: {}, verify: (_, dir) => verify({ root: dir, base: 'main' }), hidden: async (_, dir) => { await writeFile(path.join(dir, 'held-out.txt'), 'x\n'); await writeFile(path.join(dir, 'package.json'), '{}\n'); return { passed: false } },
+      checkout: async (...a) => { const dir = await checkout(...a); await writeFile(path.join(dir, 'new.txt'), 'mine\n'); return dir } }
+    const { row, diff } = await attempt({ task, harnessName: 'codex', parent, dryRun: true, place })
+    assert.equal(row.hidden.passed, false)
+    assert.deepEqual([...diff.matchAll(/^\+\+\+ b\/(.*)$/gm)].map((m) => m[1]), ['new.txt'])
   } finally { await rm(parent, { recursive: true, force: true }) }
 })
 
