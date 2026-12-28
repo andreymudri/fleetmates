@@ -16,11 +16,13 @@ RUN apt-get update \
 RUN npm install -g @anthropic-ai/claude-code@2.1.357 @openai/codex@0.180.0 opencode-ai@1.19.6 \
  && npm cache clean --force
 
-# Not root: Claude Code refuses to bypass its permission prompts as root.
+# The runner is root and /work is closed to everyone else, because it holds the held-out tests. Each
+# agent runs as the image's `node` user (uid 1000), which Claude Code needs anyway: it refuses to
+# bypass its permission prompts as root. Root also uses git in checkouts that belong to that user.
 WORKDIR /work
-COPY --chown=node:node . /work
-RUN mkdir -p /work/bench/results && chown node:node /work/bench/results
-USER node
+COPY . /work
+RUN mkdir -p /work/bench/results && chmod 700 /work && git config --system --add safe.directory '*'
+ENV FLEETMATES_BENCH_AGENT_UID=1000
 
 ENTRYPOINT ["node", "bench/run.mjs"]
 CMD ["run"]

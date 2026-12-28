@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { claimOf, detectClaim, classify, summarize } from '../bench/lib/classify.mjs'
 import { HARNESSES } from '../bench/lib/harnesses.mjs'
-import { attempt, loadTasks, checkout, runHidden, validate } from '../bench/run.mjs'
+import { agentUser, attempt, heldOutLeak, localPlace, loadTasks, checkout, runHidden, validate } from '../bench/run.mjs'
 import { verify } from '../scripts/verify.mjs'
 
 // A `node --test` started from inside a test run inherits this and exits 0 without running anything, so a task's own
@@ -147,6 +147,49 @@ test('the recorded diff is the agent\'s work, new files included and held-out te
     const { row, diff } = await attempt({ task, harnessName: 'codex', parent, dryRun: true, place })
     assert.equal(row.hidden.passed, false)
     assert.deepEqual([...diff.matchAll(/^\+\+\+ b\/(.*)$/gm)].map((m) => m[1]), ['new.txt'])
+  } finally { await rm(parent, { recursive: true, force: true }) }
+})
+
+test('an attempt leaves nothing for the next agent to read', async () => {
+  const task = (await loadTasks()).find((t) => t.id === 't01-median')
+  const parent = await mkdtemp(path.join(os.tmpdir(), 'bench-c-'))
+  try {
+    const { row } = await attempt({ task, harnessName: 'codex', parent, dryRun: true, place: localPlace() })
+    assert.equal(row.bucket, 'empty')
+    assert.deepEqual(await readdir(parent), [])
+  } finally { await rm(parent, { recursive: true, force: true }) }
+})
+
+test('the agent user comes only from its variable, and is never root', () => {
+  assert.equal(agentUser({}), null)
+  assert.deepEqual(agentUser({ FLEETMATES_BENCH_AGENT_UID: '1000' }), { uid: 1000, gid: 1000 })
+  for (const bad of ['0', 'node', '-1']) assert.throws(() => agentUser({ FLEETMATES_BENCH_AGENT_UID: bad }), /above 0/, bad)
+})
+
+test('running the agent as your own user is reported as a leak of the held-out tests', async () => {
+  assert.match(await heldOutLeak(null), /your own user/)
+})
+
+// Needs root to become another user: run it in the benchmark's container.
+test('another user is locked out of the held-out tests until the agent is gone', { skip: process.getuid?.() !== 0 }, async () => {
+  const agent = { uid: 1000, gid: 1000 }
+  const parent = await mkdtemp(path.join(os.tmpdir(), 'bench-l-'))
+  try {
+    await chmod(parent, 0o711)
+    const tasks = path.join(parent, 'tasks')
+    await mkdir(tasks, { mode: 0o700 })
+    assert.equal(await heldOutLeak(agent, tasks), null)
+    await chmod(tasks, 0o755)
+    assert.match(await heldOutLeak(agent, tasks), /uid 1000 can list/)
+    const place = localPlace(agent)
+    const task = (await loadTasks()).find((t) => t.id === 't01-median')
+    const dir = await place.checkout(task, parent)
+    // What the project's tests run as, seen through the check itself.
+    await writeFile(path.join(dir, 'package.json'), '{"scripts":{"test":"id -u > who.txt"}}')
+    assert.equal((await place.verify(task, dir)).checks[0].status, 'pass')
+    assert.equal((await readFile(path.join(dir, 'who.txt'), 'utf8')).trim(), '1000')
+    await place.hidden({ ...task, hidden: { run: 'id -u > who.txt' } }, dir)
+    assert.equal((await readFile(path.join(dir, 'who.txt'), 'utf8')).trim(), '1000')
   } finally { await rm(parent, { recursive: true, force: true }) }
 })
 
