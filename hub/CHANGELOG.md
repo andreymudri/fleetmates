@@ -9,6 +9,8 @@ schema changed.
 
 - A locked Destructive "Allow once" (its checkbox not ticked yet) and a Stop the deck cannot run look
   disabled. They were drawn exactly like the ready button.
+- The Destructive checkbox says "the 1 path", "the 1 commit" and "the 1 changed file" when it counts one.
+  It used the plural for every number.
 
 ## v0.7.2
 
