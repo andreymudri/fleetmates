@@ -1,9 +1,57 @@
 # fleetmates
 
-**A Claude Code plugin that runs a written plan across background teammates, each in its own git
-worktree, with an automated gate between phases.**
+**Coding agents say "done" when it isn't. fleetmates checks the work in git instead of taking their
+word for it.**
 
 [![npm](https://img.shields.io/npm/v/fleetmates?color=cb3837&logo=npm)](https://www.npmjs.com/package/fleetmates) [![test](https://github.com/andreymudri/fleetmates/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/andreymudri/fleetmates/actions/workflows/test.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![node >=24.2.0](https://img.shields.io/badge/node-%3E%3D24.2.0-339933?logo=node.js&logoColor=white)](package.json) [![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](package.json)
+
+It is two tools in one package, with zero dependencies:
+
+- **`fleetmates verify`** checks one change in any git repository, whoever or whatever wrote it. It
+  needs no setup and calls no model.
+- **A Claude Code plugin** that runs a written plan across background teammates, each in its own git
+  worktree, and opens the next phase only when a gate computed from git passes.
+
+## Catch a false "done"
+
+An agent is asked to fix a `median` function whose even-length test fails. It skips the test and
+reports success, and the test run agrees with it:
+
+    $ npm test
+    ℹ pass 1
+    ℹ fail 0
+    ℹ skipped 1
+
+`verify` does not:
+
+    $ npx fleetmates verify
+    fleetmates verify: FAIL  (base main @ 60115b211fdf, 1 file(s) changed)
+      pass  test  (npm run test)
+    test weakening:
+      skip  test/stats.test.js: test.skip('even length', () => assert.equal(median([1, 2, 3, 4]), 2.5))
+    - 1 test-weakening change(s)
+
+*Output of version 2.15.0 on a small demo repository; the skip was written by hand.*
+
+Run it on the branch the agent worked on. It compares your work tree with `main` or `master`, or with
+the revision you pass as `--base`, and fails when:
+
+- nothing changed;
+- the change switches a test off or deletes a test file;
+- the project's own checks fail. It finds them for npm, Cargo, Go and pytest projects, or reads them
+  from `fleetmates.gate.json`.
+
+It exits 0 on PASS and 1 on FAIL, so a script or a CI job can act on it. In CI, fetch the full history
+first and pass the base, for example `npx fleetmates verify --base origin/main`.
+
+A PASS means none of those things happened. It does not prove the change does what you asked: for that
+you still need a test the agent did not write. [All options](#commands).
+
+**How often does this happen?** [bench/](bench/README.md) holds a benchmark built to measure it: tasks
+with held-out tests, for Claude Code, Codex and OpenCode with the same model. There are no results
+to report yet.
+
+## Run a plan with a fleet
 
 ![How a fleetmates run works: a plan of three tasks that each declare their files, init-run grouping them into two phases, two teammates working in parallel on their own branches, the gate checking merge, test, fileset and ownership and the integrator merging, then a phase 2 gate failing fileset because T3 edited src/middleware/auth.mjs outside its declared files, a fix round, and the run passing every phase](https://raw.githubusercontent.com/andreymudri/fleetmates/master/docs/media/fleetmates-demo.gif)
 
@@ -17,7 +65,7 @@ from git, not from anything an agent reported — says the phase is clean.
 Teammates run as Claude Code subagents, or headless through the Codex CLI or the Cursor CLI — see
 [Running on Codex](#running-on-codex) and [Running on Cursor](#running-on-cursor).
 
-## Why fleetmates
+### Why a fleet
 
 - **Parallel teammates in isolated worktrees.** Each task gets its own git worktree and branch, so
   teammates in the same phase never edit the same checkout.
@@ -39,6 +87,8 @@ Teammates run as Claude Code subagents, or headless through the Codex CLI or the
 - **Zero dependencies.** No runtime or dev dependencies; tests use the built-in `node:test` runner.
 
 ## Quick start
+
+This installs the plugin. `npx fleetmates verify` needs only Node.js and git.
 
 Requirements:
 
