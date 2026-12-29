@@ -29,7 +29,10 @@ export const TEST_PATH = /(^|\/)(tests?|__tests__|spec)\/|[._-](test|spec)\.[^/]
 // Matched against ADDED lines only, so a skip that was already there is not this change's doing.
 export const WEAKENING_RULES = Object.freeze([
   { id: 'skip', pattern: /\b(?:describe|it|test|context|suite)\.skip\s*\(|\b(?:xit|xdescribe|xtest|xcontext)\s*\(/ },
-  { id: 'only', pattern: /\b(?:describe|it|test|context|suite)\.only\s*\(|\b(?:fit|fdescribe)\s*\(/ },
+  { id: 'only', pattern: /\b(?:describe|it|test|context|suite)\.only\s*\(/ },
+  // Jasmine's focused `fit(...)`, a bare call in JavaScript. `model.fit(X)` and a function named fit
+  // are ordinary code, above all in Python.
+  { id: 'only', pattern: /(?<![.\w])(?<!\bfunction\s+)(?:fit|fdescribe)\s*\(/, notIn: /\.(?:py|go|rs)$/ },
   { id: 'todo', pattern: /\b(?:it|test)\.todo\s*\(/ },
   { id: 'skip-option', pattern: /\{\s*(?:skip|todo)\s*:\s*(?:true|['"`])/ },
   { id: 'pytest-skip', pattern: /@pytest\.mark\.(?:skip|skipif|xfail)\b|\bpytest\.skip\s*\(|@unittest\.skip/ },
@@ -164,7 +167,7 @@ export function findWeakening({ added, deleted, deletedText = new Map() }) {
     if (!scanned(file)) continue
     for (const line of lines) {
       for (const rule of WEAKENING_RULES) {
-        if (!rule.pattern.test(line)) continue
+        if (rule.notIn?.test(file) || !rule.pattern.test(line)) continue
         const finding = { rule: rule.id, file, line: line.trim().slice(0, 200) }
         ;(line.includes(ALLOW_MARKER) ? allowed : findings).push(finding)
         break

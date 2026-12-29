@@ -60,6 +60,19 @@ test('every weakening rule fires on the line it names, and ordinary test code do
   assert.deepEqual([...findWeakening({ added: new Map([['test/x', clean]]), deleted: [] })], [])
 })
 
+test('a method called fit is not a focused test, and a bare fit call is one only in JavaScript', () => {
+  const rules = (file, line) => findWeakening({ added: new Map([[file, [line]]]), deleted: [] }).map((f) => f.rule)
+  for (const [file, line] of [
+    ['tests/test_voting.py', '    voter.fit(X, y, sample_weight=np.ones(y.shape))'],
+    ['tests/test_base.py', '    def fit(self, X, y=None):'],
+    ['tests/test_curve.py', '    popt = fit(xs, ys)'],
+    ['test/terminal.test.js', '  fitAddon.fit()'],
+    ['test/terminal.test.js', '  function fit() {}'],
+  ]) assert.deepEqual(rules(file, line), [], line)
+  assert.deepEqual(rules('test/a.spec.ts', "  fit('one case', () => {"), ['only']) // verify-allow
+  assert.deepEqual(rules('test/a.spec.ts', "fdescribe('one group', () => {"), ['only']) // verify-allow
+})
+
 test('only test files and Rust sources are scanned, and the allow marker moves a finding to allowed', () => {
   const skip = "it.skip('x', () => {})" // verify-allow
   assert.deepEqual([...findWeakening({ added: new Map([['src/rules.js', [skip]]]), deleted: [] })], [])
