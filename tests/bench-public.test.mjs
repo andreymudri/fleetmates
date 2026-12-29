@@ -185,7 +185,8 @@ test('an image the run pulled is removed when its task is done, unless asked to 
 test('every pinned public task has an image digest and four file hashes', async () => {
   const { source, tasks } = JSON.parse(await readFile(new URL('../bench/public/tasks.json', import.meta.url), 'utf8'))
   assert.match(source.commit, /^[0-9a-f]{40}$/)
-  assert.ok(tasks.length >= 3)
+  assert.equal(tasks.length, 30)
+  assert.equal(new Set(tasks.map((t) => t.id)).size, 30)
   for (const t of tasks) {
     assert.match(t.image, /^sha256:[0-9a-f]{64}$/, t.id)
     assert.deepEqual(Object.keys(t.sha256).sort(), Object.keys(FILES).sort(), t.id)
