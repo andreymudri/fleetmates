@@ -13,6 +13,7 @@ import { randomBytes } from 'node:crypto'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { HARNESSES, MODEL } from './lib/harnesses.mjs'
 import { containerArgs, imageOf, inContainer, lastJson, taskOf } from './lib/public.mjs'
@@ -26,13 +27,20 @@ const HOME = '/home/nonroot'
 
 const pinned = async () => JSON.parse(await readFile(path.join(HERE, 'public', 'tasks.json'), 'utf8'))
 
+// GitHub answers 429 to a burst of downloads: wait as long as it says, or 2, 4, 8... seconds.
+export async function fetchText(url, { get = fetch, wait = sleep } = {}) {
+  for (let tries = 1; ; tries++) {
+    const res = await get(url)
+    if (res.ok) return res.text()
+    if ((res.status !== 429 && res.status < 500) || tries === 6) throw new Error(`${url}: HTTP ${res.status}`)
+    await wait(1000 * (Number(res.headers.get('retry-after')) || 2 ** tries))
+  }
+}
+
 async function fetchFiles(entry) {
   const { source } = await pinned()
   return Object.fromEntries(await Promise.all(Object.keys(entry.sha256).map(async (name) => {
-    const url = `https://raw.githubusercontent.com/${source.repo}/${source.commit}/tasks/${entry.id}/${name}`
-    const res = await fetch(url)
-    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
-    return [name, await res.text()]
+    return [name, await fetchText(`https://raw.githubusercontent.com/${source.repo}/${source.commit}/tasks/${entry.id}/${name}`)]
   })))
 }
 
@@ -99,10 +107,15 @@ export function publicSuite({ docker = (args, opts) => sh('docker', args, opts),
   return {
     command: 'bench/public.mjs',
     done,
-    load: async () => Promise.all((entries ?? (await pinned()).tasks).map(async (entry) => {
-      images.set(entry.id, imageOf(entry))
-      return taskOf(entry, await download(entry))
-    })),
+    load: async (ids) => {
+      const tasks = []
+      for (const entry of entries ?? (await pinned()).tasks) {
+        if (ids && !ids.includes(entry.id)) continue
+        images.set(entry.id, imageOf(entry))
+        tasks.push(taskOf(entry, await download(entry)))
+      }
+      return tasks
+    },
     probe: async (name) => {
       const r = await docker(['run', '--rm', '--entrypoint', HARNESSES[name].bin, TOOLS_IMAGE, '--version'])
       return r.code === 0 ? null : `it does not start in the ${TOOLS_IMAGE} image: ${r.stderr.trim().slice(-300)}`

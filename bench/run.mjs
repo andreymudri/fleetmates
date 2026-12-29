@@ -229,7 +229,7 @@ const installed = async (name) => {
 }
 
 // What `main` needs to know about a set of tasks. `probe` returns why a harness cannot run, or null.
-const PRIVATE = { command: 'bench/run.mjs', load: loadTasks, validate, probe: installed, attempt, leak: () => heldOutLeak(agentUser()) }
+const PRIVATE = { command: 'bench/run.mjs', load: () => loadTasks(), validate, probe: installed, attempt, leak: () => heldOutLeak(agentUser()) }
 
 export function renderReport(rows) {
   const lines = []
@@ -255,9 +255,9 @@ export async function main(argv, { log = console.log, suite = PRIVATE } = {}) {
   const [command, ...rest] = argv
   const flags = flagsOf(rest)
   const wanted = async () => {
-    const tasks = await suite.load()
-    if (typeof flags.tasks !== 'string') return tasks
+    if (typeof flags.tasks !== 'string') return suite.load()
     const ids = flags.tasks.split(',')
+    const tasks = await suite.load(ids)
     const unknown = ids.filter((id) => !tasks.some((t) => t.id === id))
     if (unknown.length) throw new Error(`unknown task ${unknown.join(', ')}`)
     return tasks.filter((t) => ids.includes(t.id))
