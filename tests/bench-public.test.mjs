@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { containerArgs, filesOfPatch, imageOf, inContainer, lastJson, taskOf, testCommand, testEnv } from '../bench/lib/public.mjs'
-import { publicSuite } from '../bench/public.mjs'
+import { fetchText, publicSuite } from '../bench/public.mjs'
 import { main, sh } from '../bench/run.mjs'
 
 const EVAL = `#!/bin/bash
@@ -192,6 +192,37 @@ test('every pinned public task has an image digest and four file hashes', async 
     assert.deepEqual(Object.keys(t.sha256).sort(), Object.keys(FILES).sort(), t.id)
     for (const h of Object.values(t.sha256)) assert.match(h, /^[0-9a-f]{64}$/, t.id)
   }
+})
+
+test('only the tasks asked for are downloaded, one at a time', async () => {
+  const entries = ['org__repo-1', 'org__repo-2', 'org__repo-3'].map((id) => ({ ...ENTRY, id }))
+  const seen = []
+  let open = 0
+  const download = async (entry) => {
+    assert.equal(++open, 1, 'one download at a time')
+    seen.push(entry.id)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    open--
+    return FILES
+  }
+  const suite = publicSuite({ docker: async () => ({ code: 0, stdout: '', stderr: '' }), entries, download })
+  assert.deepEqual((await suite.load(['org__repo-3', 'org__repo-1'])).map((t) => t.id), ['org__repo-1', 'org__repo-3'])
+  assert.deepEqual(seen, ['org__repo-1', 'org__repo-3'])
+  assert.equal((await suite.load()).length, 3)
+})
+
+test('a download is tried again when the host is busy, and not when the file is missing', async () => {
+  const waits = []
+  const wait = async (ms) => { waits.push(ms) }
+  const answers = (...list) => async () => { const [status, headers] = list.shift(); return new Response(status === 200 ? 'text' : '', { status, headers }) }
+  assert.equal(await fetchText('u', { get: answers([429, { 'retry-after': '7' }], [503], [200]), wait }), 'text')
+  assert.deepEqual(waits, [7000, 4000])
+  let calls = 0
+  await assert.rejects(fetchText('u', { get: async () => { calls++; return new Response('', { status: 404 }) }, wait }), /HTTP 404/)
+  assert.equal(calls, 1)
+  calls = 0
+  await assert.rejects(fetchText('u', { get: async () => { calls++; return new Response('', { status: 429 }) }, wait }), /HTTP 429/)
+  assert.equal(calls, 6)
 })
 
 test('an unknown task id is refused instead of running nothing', async () => {
