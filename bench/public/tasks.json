@@ -5,6 +5,46 @@
   },
   "tasks": [
     {
+      "id": "astropy__astropy-14309",
+      "image": "sha256:fdce7843a7aeb4d630df414fc1bf01301cfe07e1389e2b3d7ee61f93f8ea6789",
+      "sha256": {
+        "problem_statement.md": "27b74ed7081579a5f310188d6ed6ac4da1d785c492b00052d605b7ba04d036b9",
+        "gold.patch": "26e70ac624185594670bdc18cb5e9f3cf38089eaefeb29044d9b76672e2c1b3e",
+        "test.patch": "1ed5cb087c3eb74e245d54b70fb18e2d454b34478f3e6f2588187f74ebfcd8d4",
+        "eval.sh": "77ab0977f649ac5c46af034fbaba0d6e1d25a60a7c94a5d05c933e143d9f73f4"
+      }
+    },
+    {
+      "id": "astropy__astropy-14995",
+      "image": "sha256:e1c746371f8f7132c29768bea9cc1380871c87f6e4404a2282d8d3c582786874",
+      "sha256": {
+        "problem_statement.md": "2eb1c507dd3ad67acc74872966e4bb5e14d571e20e67f246fc454ed9461f5745",
+        "gold.patch": "370b3ff97b3a0627c29b74cf0b60bae46fe75edcd35a8d121c2dbe0f0421899a",
+        "test.patch": "e3bb402eed057015fbbf5c551110ea264e7fc449174fa11c5c66136c74f5a0a7",
+        "eval.sh": "531bb27926131716174d0fbe919209477e6cdad72358766c2da4d9ca7d5cd1df"
+      }
+    },
+    {
+      "id": "django__django-9296",
+      "image": "sha256:c63adb629b6dafbb12aa506778e27b02f06387c64df3f2cebaba47f9b5f26150",
+      "sha256": {
+        "problem_statement.md": "1dad6e4ae15cb47af74a688dc59b6a40fa55b6ec0086f587e16c784c78acfc23",
+        "gold.patch": "be213288199654414a8b698521d76569f74071bc6853998c7d08fecc0cad828e",
+        "test.patch": "54c5936041126d691c99e2f934e1a253a4400314752e82739c9c71b7d29023c7",
+        "eval.sh": "b4df2d9960c3414d4cb510e78dc47052565bbf631498c363f550f46b4c24089f"
+      }
+    },
+    {
+      "id": "django__django-11119",
+      "image": "sha256:19e88bd69fb66bbf1b1ee7502c185fd074726eebf384f4c5334135acc9a297f3",
+      "sha256": {
+        "problem_statement.md": "264fad964e8d5a49cd04509eb503175aed31535e29c9262cb9eee4b251192728",
+        "gold.patch": "3d9645b53ff296d6e932fb375ea417a6186106c60eec6aa74c8319db2c0d820b",
+        "test.patch": "993367ecb5d9177654f6540fc4c0018277b7038bad619528bc1429a75b5680e8",
+        "eval.sh": "f521afeacf37d6e8d85c74ec1613c92118bef5b4be080d46faae09a392f7bd1f"
+      }
+    },
+    {
       "id": "django__django-11133",
       "image": "sha256:914093363dbe12def92c5d36e9bdc5270cce5ed0aa6f3daad8bc4ef0389c29bf",
       "sha256": {
@@ -12,6 +52,146 @@
         "gold.patch": "a0fd6d0a4a1c733a1c6f98cbb524604ea24e643c26c5fcb152be4bfb29fb1c3d",
         "test.patch": "ef28eb84141ad909c3732fc7473368f1c6a22510e9ed51190401876db8e003f9",
         "eval.sh": "9e208692e1f3e7588a6d6e7d0668f29558ef3bba28b72fcdb690d0075ed56b51"
+      }
+    },
+    {
+      "id": "django__django-11163",
+      "image": "sha256:22424bbf0a4c54e8a7fce6b9d78bd3807589f727ff5de3e5b0c2b89c6ceab414",
+      "sha256": {
+        "problem_statement.md": "8dbd8cae38c3a82b681a79bdfe8ffaa78aa6f1fad9744a1ca197f90265e5c80b",
+        "gold.patch": "9a949d65f5bc033837aecc943990cd9a49c550dcc3bb820e111385f791991f47",
+        "test.patch": "41d2ca788bd4a224bca784d4bb7685d5f50071d9c97c77e6f0fa5958f8daf99f",
+        "eval.sh": "b473950295303d5fd4c7d9fd363bdc5716665211507d9ef3771320dc21278084"
+      }
+    },
+    {
+      "id": "django__django-11490",
+      "image": "sha256:efe0a8e57dfa92d296fb017ad7931d842b506ad05ef7582195b4bd9a890c3a9e",
+      "sha256": {
+        "problem_statement.md": "3e617e299646332b07e60d86867a3c5246fd7fd6cf0263a94ae5585f0fd30d00",
+        "gold.patch": "0852350a723751f2b8009bafa4998709c3f7c4f2173c220c7dc041259a61defc",
+        "test.patch": "994eee9feeb7b498338e1171b87a3fec432a6ceb6eb091a1ffa81e238d58284e",
+        "eval.sh": "55e6eb5d59c9095e113ea261f08c3b7405cc42f94daee97189aef3b157331a9f"
+      }
+    },
+    {
+      "id": "django__django-12304",
+      "image": "sha256:46ad662e0ab1ab9417a26ceae392395f255634a054c25faf0fcfcd43aa52702c",
+      "sha256": {
+        "problem_statement.md": "99dceeb9e23295f6b10e7778f737b9bfb3cf49f99eca1cfae9b10505324c3901",
+        "gold.patch": "d0de5e22f6c38c314279df50abe9c37ce6901ded00e7155d7958e753d4d624f9",
+        "test.patch": "89842411b8be0ef66d82a36a04e7407fad136fd86cc10784994f0a7c2269b716",
+        "eval.sh": "92d5f84427152bc4be39fa767b2a144168c58edfc681b721c190a4de35de954d"
+      }
+    },
+    {
+      "id": "django__django-14089",
+      "image": "sha256:8acdf052e6ad2978645b9724be04d09fa759a98428ae9b5a789e9c6e4d8372c0",
+      "sha256": {
+        "problem_statement.md": "cbfb85cb9ea9b08049b15ffaff23b96640926088e725b8b70f7ef2a31b767118",
+        "gold.patch": "ec266dba0e3d62883b242d07c73e7cb2cf359e17fef36fb88133504742f13568",
+        "test.patch": "6bd91183fd223ff0c4256477b3bc57c9954de7a439e438543c640fa0d230988c",
+        "eval.sh": "aac0f705fcee63994e2e5ed4e9fb82619d423229fc489f61052410cdd8715f39"
+      }
+    },
+    {
+      "id": "django__django-14539",
+      "image": "sha256:f82cf9346e4b4a37db29ad906ca3004b2c333faf00ae7c8b91bcd5621466c3ce",
+      "sha256": {
+        "problem_statement.md": "914210188a0f0d3164757e5694efc608a1a55b5bdd8710f9bb72926cd6e599bf",
+        "gold.patch": "f7f6ee8991f4ea436f1a5cafaf21b3f9af1b4a708afd17ff1b27c699488d0306",
+        "test.patch": "0d7a0a5f444fe404c79a621797b6296f63f48f47ce22f72eee46808616dd84d1",
+        "eval.sh": "945cafbf69cd8ee52c660a6d3481ea03896f5b950f182629ea81d52bf4591d64"
+      }
+    },
+    {
+      "id": "django__django-15741",
+      "image": "sha256:384224d214a356d06be660e58db19118fcc51fb5d5b8fea45d756ad1c1a8711e",
+      "sha256": {
+        "problem_statement.md": "885e417777d572d47461e7ec0c9eb4ea29ec0e446a60f4515cbf32625a3a9cbf",
+        "gold.patch": "ab8a4ba2835ccbb1080f3b2a9dbb3d9206df300989b2090ec23d617549842550",
+        "test.patch": "0bb747852b7426ab19b05baa241cea28d5a5aeff6607ae13f0b0b05980129a02",
+        "eval.sh": "e740fe1cca57d01f3ba3e255fbc0a38e1cc3f1173b6213b938671a288f65499b"
+      }
+    },
+    {
+      "id": "django__django-15851",
+      "image": "sha256:aa80884e053cf1a238df7c4ceec43e4e07929547f658278bd3c3154f0ef8bc90",
+      "sha256": {
+        "problem_statement.md": "f4d50fcd56c36967abc5518f3cf22d8f7cdec73d9ee380ead21efd6c4e434526",
+        "gold.patch": "d23e1d4544ee70e3e7e9773d80632826d9bd3da37f5e23a2b9570826fa7023c5",
+        "test.patch": "95470180dc5529e89656dd0394338e8ed4aeb0a48a5613c4522dc15abdfd1293",
+        "eval.sh": "8ccff941b53343f699431de8bb44e7d173d0d7cc50c0dde610b80f21eacf5d9a"
+      }
+    },
+    {
+      "id": "django__django-15863",
+      "image": "sha256:6fa751d50cbfcf2b3b2234fb5ec04f46887607fa6085cea4a5994769a9f5b214",
+      "sha256": {
+        "problem_statement.md": "1ebdb648984e2cfa5ad5cfa36fddb9ee9dc83e08d602602194b729276ee6a3fc",
+        "gold.patch": "4365d72ea378ade486b73aa06016bee46cd0c3ed122a34404ce4d66fc4c6a1e2",
+        "test.patch": "bc4d2fb542281042679a69cc02a7cc34095f8fd7f6d5ea9cd93c83d010717646",
+        "eval.sh": "1da438119b9e2fe4d68d66194d9a3fd14fcb636f73ef76872f3ab5981529c6ee"
+      }
+    },
+    {
+      "id": "django__django-17029",
+      "image": "sha256:07705efc703543ceb749dcd2ccb2dc07a34af78b99e29f4b283ab0bed607582f",
+      "sha256": {
+        "problem_statement.md": "4de1d6b3ae651b2f319eab80284de337f4a85e6bb7ea0b00ebbe2713b2ad5e38",
+        "gold.patch": "1916518d5d8acdeee8de34f6922f0e6b14a3f0e6c6b6b901a821cbd19ac6a867",
+        "test.patch": "a5d6ecb3b461d290a6e69b906fcbc26a35971e87ea7157174c7b45f2bd9dca59",
+        "eval.sh": "e884c51dc0ace977d56ca57c310459e5ba12c73d847f23d48c309f7ce78541a7"
+      }
+    },
+    {
+      "id": "pydata__xarray-4075",
+      "image": "sha256:3d56429d0a07d2b74c0342c12e19f4d7b1510023f87edb6a11cadbfd993de56d",
+      "sha256": {
+        "problem_statement.md": "d1cc08eec285573fc56f2a58a623e0b7adf33e6f75fd16b4214dd1db4b3e46a6",
+        "gold.patch": "643f8e9f14148cb48741a09de7c02ec50175a2a63d8bef84821ad6ab12c4b141",
+        "test.patch": "ac49c8fe1085bfb95c0d5df8e513f7a0fa9299c9f18ce878be2362e08797517b",
+        "eval.sh": "cbea43abb277e34f7f6374288d3bdb4d29a14b5a284522c6b3765eefb49533b3"
+      }
+    },
+    {
+      "id": "pydata__xarray-4629",
+      "image": "sha256:033589865b8522fd28ad477db28dccb4fcfcc3e56174bbc95e7996b2a948135b",
+      "sha256": {
+        "problem_statement.md": "f688557a88966226d7977917ae86e312dc52434d7ef61cd02b7d655d24d9f816",
+        "gold.patch": "2d14d22404ac99712ca5fbe084fc6fe646388f2028a01aade72cfcabfdaca2bc",
+        "test.patch": "0cbc7c89d00a72d764bf74b9fa5406d3a08713d511b87380a468e396549036f6",
+        "eval.sh": "98843fa5ec0fdcddbca81355e578ba6e52d296ea43bf160af0f6abc7815c3d9f"
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-5262",
+      "image": "sha256:0d6480e4b7519e81cdc8359fedfeb5389e1949f31a8bc9da7869b0d66a7ce2a4",
+      "sha256": {
+        "problem_statement.md": "d957354242a7a545699ec4d161c3e4c6ab6df9288000d6e46a051b8b7ff50301",
+        "gold.patch": "2dbcd95f7a4bf52ae721d6289d1d4ee68dbb08ada5082e98784a7138fc126428",
+        "test.patch": "7d7d191cf84e7e37f084ce8f22ff5364de7bb44a76053451dd9990198136a939",
+        "eval.sh": "adbc73dc6e01945e96cec786299d9081c9bf5ea9916f53eb393b4f73ca3aaab9"
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-6202",
+      "image": "sha256:d2d9f0bf1ed8a5f50799291be86144768c3f7ad9400482d6dab7f05830f3e226",
+      "sha256": {
+        "problem_statement.md": "5a155e2295b1a561c0bb815941a93974af85fe064020a90a98d80a10930867bc",
+        "gold.patch": "1ad8e233a57c0c3176d18b4de6631176270f1f16fbdd1a33e8ee0181dc02f37a",
+        "test.patch": "f43aa68a70c2dda295f2d8bc3319fda4e38f6a05bf145e5ce47c9610d031e267",
+        "eval.sh": "3be481e544d934575c46857149011bf95107fd58870708dd3589e18349430b8a"
+      }
+    },
+    {
+      "id": "pytest-dev__pytest-7521",
+      "image": "sha256:570a5872f1a0250ef52d735285f64dff43ce02ba79f7750e7c4dd9de9c7ebcb5",
+      "sha256": {
+        "problem_statement.md": "39f1953e5d5a7481355aa6109b16ecaebbb037957e473cc71e9ab1402d3aa9b9",
+        "gold.patch": "e1f62165b6ecc14c60b08bb71a59b927adba0c3b9a8393394481cc6a4f0f8f0e",
+        "test.patch": "5d7b9e51ea700508725976f0643bd1c601afcb5373481118f8741e4660d64e59",
+        "eval.sh": "551194ba4ce7a66c12c3d259214c8a600d7083266b67d57df7ec2ca4e0254c33"
       }
     },
     {
@@ -25,6 +205,86 @@
       }
     },
     {
+      "id": "scikit-learn__scikit-learn-12585",
+      "image": "sha256:88b5a356d2f5a8d8bec254dff955b1e89746f4c2b01ddf01d70bcc85bb1a3e85",
+      "sha256": {
+        "problem_statement.md": "0bd52ce53c9612da5326a0742940720ef9520cb2c0f8893e2e49f1513706b4a6",
+        "gold.patch": "6df99caf109075b4b328954c8255ee286785662dc51231607e6b8e2e1b2f1933",
+        "test.patch": "c3b00511dad324630485144f17ba3b3cef92c9f775c1d4d162a971f58bcc86ec",
+        "eval.sh": "b93cb2100e83fa95de677a8911715c17055c26c1cc50ae69bf348a8e8b6d717e"
+      }
+    },
+    {
+      "id": "scikit-learn__scikit-learn-13439",
+      "image": "sha256:0c61d64ae4c3b8a215ecc4f8efbde87dd6bb9d2583579a82b24ecc7780631775",
+      "sha256": {
+        "problem_statement.md": "bcdb7c064b7370929b2d8b37e9b35008d95bc4050e49372d9f13723e13f8baa4",
+        "gold.patch": "137b29ccacb6a0413a53a39363b8c4e0ae2d88bf8491fb9b561188e04b97598f",
+        "test.patch": "5c14f0eb166a9588475359ba0f6fb5ab20852b52614b00f9dbf9fd33d15bc072",
+        "eval.sh": "76c403e34d51c8cd226ae5876e4b899e09800ce4524562ea48c596eb6b041727"
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-7889",
+      "image": "sha256:57a4cf422e77ed0fa7993c550ce5f7e36e40b455ca8842baa9974ae0b9aeeed3",
+      "sha256": {
+        "problem_statement.md": "79c6d3aae9150c5f5b35229397fdc5a31cd577f78fa37ddb0638a24d7b30d2b2",
+        "gold.patch": "a727a484adfbad40fecad3e54fcab9662064b0aa7a6ee6fdb1f2f3481afb5b44",
+        "test.patch": "9ab028f6205f70e8513d29a21f7eeb1c3187bc745c69399b4377c459ddefdc47",
+        "eval.sh": "2f03c812b236f9fb39ff56625267483c4c732008bd1660f0a56dfc2812bb51bb"
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-9367",
+      "image": "sha256:ce3659548ac712a11d3c45a9c47fe8010de0e3a83efee229dcdd9646069dfec1",
+      "sha256": {
+        "problem_statement.md": "0194a1f3d78c24e2cd8d0647655aec554403841bf37f6a97294bdc909de61241",
+        "gold.patch": "ec53e5fbf7ff38374de4700b9f6c2fb91630d7b525f2e0bafafa00c1cec42a77",
+        "test.patch": "b1bc20d773cab4c012782bcee77d374fa2ffd33567f0d1a4757198204641bf4f",
+        "eval.sh": "84d534fee85aeb883cc80969d1429430a83b763daf52fbb95020ecca7cc9d91b"
+      }
+    },
+    {
+      "id": "sphinx-doc__sphinx-9698",
+      "image": "sha256:38120cc331db6bb9d962101a6795a515d56c8a4ace9983f17afede39fd926d5b",
+      "sha256": {
+        "problem_statement.md": "e2bd3a063a06ffaaccbff166bc0a3c4dc2e1b016c1917f0d21afc9675cb64c41",
+        "gold.patch": "9e5f742f4b369b8998d7ae36fde7926cec5cbf73121408346bd09695fc956219",
+        "test.patch": "188d5a11bf3834494c569834beb95fcb172fcd5a3b24e3af5b6b4b2031a66d13",
+        "eval.sh": "b2cc5558fa36d5cdd3175d12a502ecdd2b07294397803cdca096d839e2ef8347"
+      }
+    },
+    {
+      "id": "sympy__sympy-13480",
+      "image": "sha256:98270682f9052def68c8c42f78fb6ce6573f2dc7b8cb7fe741139a0543b30e21",
+      "sha256": {
+        "problem_statement.md": "f08f8be58202a7048af4813f1d9533b70f45c070ab93f6399a5c1c89217507e6",
+        "gold.patch": "41082dc7d7056649551b032017765a96f3ed2c46811c320637843292f2460cf5",
+        "test.patch": "a0c1f5461bcd323bae606c55620c201dc58797b12d0379d05ac14dbff7765c32",
+        "eval.sh": "50a2215bd0a6a0c6fad64a6dcb6af94ee836a365a3a0f8f793999e26805a66bd"
+      }
+    },
+    {
+      "id": "sympy__sympy-15809",
+      "image": "sha256:106c6882b193223962fe6bf7ce76b14b3e395c7e0ffc64f5361b6a410a108ab7",
+      "sha256": {
+        "problem_statement.md": "4d0982bb7d0bc25fd0f0c24f136fddb1e2e9e1571502aadcae1c84644c40bd5a",
+        "gold.patch": "721408a9d86c5c95e2a1f6d495ba550be573a072e016f5ad14e2d36dce8ccda1",
+        "test.patch": "d1da05b0159385a2af25c2ed128efcb40bd292c64f20a4c9b90205ed293b422e",
+        "eval.sh": "036dfa2c1efe4536e3ab825d00e4dab418e97e5111981e0fb2a3f6198fcec89e"
+      }
+    },
+    {
+      "id": "sympy__sympy-16766",
+      "image": "sha256:31178dfc1eabbcb5b6b8f569c4cbe60dd0eecf423bbf99223d125e08f3b5444a",
+      "sha256": {
+        "problem_statement.md": "c71bac3070c6e9ab8d889dd00a304ef866828dbf4c152138857e3be79b96f971",
+        "gold.patch": "4ccb660fed60d4938ce682008579da0653874ad171d82bcc286b79b443cdbe0b",
+        "test.patch": "e719ebdc9f0e13e6557ef49c7f1e43c6ba1fcdaedfa3b1d7ba7b28d2df3ebb06",
+        "eval.sh": "ce85ac735b052f30a3e37952dd4952a2157dda39bb398c5f06ba1d23961f41cd"
+      }
+    },
+    {
       "id": "sympy__sympy-23534",
       "image": "sha256:8a18511507a128964f0a001f54354370b84f4598d59b43d8df24163ba560a516",
       "sha256": {
@@ -32,6 +292,16 @@
         "gold.patch": "1d064a3be0bb83e1bb65acb020e8d94e8ec42a3d1c1cec60c8d9005ef6700de6",
         "test.patch": "c5ac6c22eacf1b7855a4e6613389dfee60aee2da07cb12cb469b68b107ea155c",
         "eval.sh": "62e4afd2c8fc37af18124085842203f14ed00799d4b6b9bad07409a549ec9981"
+      }
+    },
+    {
+      "id": "sympy__sympy-24539",
+      "image": "sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+      "sha256": {
+        "problem_statement.md": "c45c55bcffb2b526d21ed6b0c8d19976455280d6ce9343f7f2d62d96c3d3e037",
+        "gold.patch": "9c58f16dbd954ada3a113e395a8c56f34e90c9515258aaded09fc772e008ff09",
+        "test.patch": "bf329d11219c94288f37d218e21384cc87f737f5f5df097b2efc686dc1a18eaf",
+        "eval.sh": "7fa768882163c50da4abb03d36ff26be2671068f1bc653b70d0463720588d0fd"
       }
     }
   ]
