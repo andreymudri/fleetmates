@@ -9,8 +9,9 @@ one fixed model (DeepSeek V4 Pro). The pilot is a run of the first 20 private ta
 
 The agents run with their permission prompts bypassed and OpenCode has no sandbox, so run them
 where they cannot reach your files or credentials. `bench/Dockerfile` installs the three harnesses
-at pinned versions (Claude Code 2.1.357, Codex 0.180.0, OpenCode 1.19.6) and runs as a non-root
-user, because Claude Code refuses to bypass permissions as root. From the repository root:
+at pinned versions (Claude Code 2.1.357, Codex 0.180.0, OpenCode 1.19.6). The runner is root there and
+each agent runs as another user, who cannot open `/work`, where the held-out tests are; a run refuses
+to start if that user can. From the repository root:
 
     docker build -f bench/Dockerfile -t fleetmates-bench .
     export DEEPSEEK_API_KEY=sk-...
@@ -24,10 +25,12 @@ Anything after the image name replaces the default `run`:
       run --harness claude-code --tasks r01-slugify,t01-median
 
 Start with that two-task run: it shows each harness reaching the model before you spend on more.
-On Linux, if the results directory comes out unwritable, run `chown 1000 bench/results` first
-(the container's user is uid 1000).
+The results belong to whoever owns `bench/results`.
 
 ## Run it without a container
+
+Only for trying things out: the agent runs as your own user and can read the held-out tests, so do
+not report these results. The runner prints a warning.
 
 Needs Node 24, git, a DeepSeek API key with credit, and the harnesses on PATH:
 
