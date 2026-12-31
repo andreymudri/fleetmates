@@ -6539,6 +6539,11 @@ export async function runCli(argv, io = { out: console.log }) {
       try { sessions.push(JSON.parse(await readFile(path.join(sessionsDir, name), 'utf8'))) } catch { /* a torn record says nothing usable */ }
     }
     const { draftRetro } = await import('./retro.mjs')
+    const ownerCounts = (findings) => {
+      const counts = new Map()
+      for (const f of findings) counts.set(f.owner, (counts.get(f.owner) ?? 0) + 1)
+      return [...counts].map(([owner, n]) => `${n} ${owner}`).join(', ')
+    }
     let retro
     try {
       retro = draftRetro({ runId, date, plan, status, sessions })
@@ -6553,6 +6558,7 @@ export async function runCli(argv, io = { out: console.log }) {
     } else {
       io.out([
         `run ${printable(String(runId))}: ${retro.findings.length} proposed learning(s). Nothing was written.`,
+        `By owner: ${ownerCounts(retro.findings)}. Only the agent's are lessons for the next teammate; the environment's are about the provider or the network.`,
         `Edit each Lesson line, then paste the entries worth keeping into fleetmates.learnings.md.`,
         '',
         retro.markdown,
