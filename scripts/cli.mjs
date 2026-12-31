@@ -168,7 +168,7 @@ function totalTokens(usage) {
     + (usage.output ?? 0) + (usage.reasoning ?? 0)
 }
 
-const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|watch|rescue|digest|claim|unclaim|locate|brief|workflow|dispatch|dispatch-reviews|dispatch-integrator|message|sessions|complete|fix|record-fix-round|review-dispatch|collect-reviews|preview-check|plan-drift|plan-check|acceptance|inline-bind|review-depth|verify|ticket|finish|prune-run|rebuild-state|map|map-notes|usage|retro|platform-sim|flaky|ci-wait|merge-guard|ci-local|ui|deck|config> [options]
+const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|watch|rescue|digest|claim|unclaim|locate|brief|workflow|dispatch|dispatch-reviews|dispatch-integrator|message|sessions|complete|fix|record-fix-round|review-dispatch|collect-reviews|preview-check|plan-drift|plan-check|acceptance|inline-bind|review-depth|verify|ticket|finish|prune-run|rebuild-state|map|map-notes|usage|retro|learnings-check|platform-sim|flaky|ci-wait|merge-guard|ci-local|ui|deck|config> [options]
 
   environment-check --file <json> [--execute] [--root <path>]
   init-run <planPath> --run <id> [--ticket <id>] [--root <path>]
@@ -201,6 +201,7 @@ const USAGE = `usage: cli.mjs <environment-check|init-run|gate|doctor|liveness|w
   map-notes --run <id> [--root <path>] [--write <path>]
   usage    [--session <id>] [--json] [--root <path>]
   retro    --run <id> [--date <YYYY-MM-DD>] [--json] [--root <path>]
+  learnings-check [--json] [--root <path>]
   plan-drift --run <id> --plan <path> [--base <branch>] [--root <path>]
   plan-check --plan <path> [--root <path>]
   acceptance --run <id> --plan <path> [--root <path>]
@@ -584,6 +585,8 @@ export const REQUIRED = {
   verify: [],
   // Belongs to no run either: the transcript store is keyed by session, not by run id.
   usage: [],
+  // Belongs to no run: it reads fleetmates.learnings.md and the tracked files.
+  'learnings-check': [],
   retro: ['run'],
   'map-notes': ['run'],
   digest: ['run'],
@@ -691,6 +694,7 @@ export const KNOWN_FLAGS = {
   // it `usage` still reads the Claude Code transcript store keyed by session.
   usage: ['session', 'json', 'run'],
   retro: ['run', 'date', 'json'],
+  'learnings-check': ['json'],
   'map-notes': ['run', 'write'],
   config: ['local'],
   'platform-sim': [],
@@ -6619,6 +6623,12 @@ export async function runCli(argv, io = { out: console.log }) {
     }
     io.out(printableBlock(JSON.stringify(planCheckPrompt({ planPath: String(flags.plan) }), null, 2)))
     return 0
+  }
+
+  if (command === 'learnings-check') {
+    // Read-only: it lists entries whose scope matches no tracked file. It wraps its own output.
+    const { learningsCheck } = await import('./learnings-check.mjs')
+    return learningsCheck({ root, json: flags.json === true, readFile, git: defaultGitExec, out: io.out })
   }
 
   if (command === 'verify') {
