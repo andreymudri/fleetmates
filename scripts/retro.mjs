@@ -11,6 +11,7 @@
 // a list of places to look. That is also why no gate check reads this module.
 
 import { printable } from './reviews.mjs'
+import { namesEnvironment } from './failure-owner.mjs'
 
 const RUN_ID = /^[A-Za-z0-9._/-]+$/
 const MAX_SCOPE = 50
@@ -26,6 +27,17 @@ function scopeOf(files) {
   const list = (Array.isArray(files) ? files : [])
     .filter((f) => typeof f === 'string' && f !== '' && f.length <= 512 && !/[,\p{C}\p{Zl}\p{Zp}]/u.test(f))
   return [...new Set(list)].slice(0, MAX_SCOPE)
+}
+
+// Whose failure a teammate's end was, from the reason the driver recorded (scripts/driver.mjs).
+// A timeout, the gate refusing the work twice, and a fix round that moved the branch back are the
+// agent's. A reason that names the provider or the network is the environment's. Anything else, such
+// as "no result" or an error thrown while collecting the branch, could be the agent, its CLI or
+// fleetmates, and the record does not say which.
+const AGENT_EXITS = new Set(['timeout', 'enforcement', 'fix-round-reset'])
+export function ownerOfExit(exitReason) {
+  if (AGENT_EXITS.has(exitReason)) return 'agent'
+  return namesEnvironment(exitReason) ? 'environment' : 'unknown'
 }
 
 // `plan` is the run's plan record ({ tasks: [{ id, title, files, phase }] }), `status` its
@@ -59,6 +71,7 @@ export function draftRetro({ runId, date, plan, status, sessions = [] }) {
       type: 'pitfall',
       title: safeText(`${taskId} needed ${count(total, 'fix round')}${task?.title ? `: ${task.title}` : ''}`),
       description: 'A gate failed on this task\'s work. Replace this with what the next teammate on these files should do differently.',
+      owner: 'agent',
       scope: scopeOf(task?.files),
       evidence: [safeText(`status.json fixRounds (phase=rounds): ${phases.join(', ')}`)],
     })
@@ -76,6 +89,8 @@ export function draftRetro({ runId, date, plan, status, sessions = [] }) {
       type: 'pitfall',
       title: safeText(`phase ${phase} was last recorded ${gate.verdict ?? 'without a verdict'}${failed.length ? ` (${failed.join(', ')})` : ''}`),
       description: 'The run stopped with this gate failing. Replace this with the cause, once you know it.',
+      // The gate records which checks failed, not why: a missing tool fails a check like bad code.
+      owner: 'unknown',
       scope: scopeOf(phaseTasks.flatMap((t) => t.files ?? [])),
       evidence: [safeText(`status.json gates.${phase}: verdict=${gate.verdict ?? '?'} failed=[${failed.join(', ')}]`)],
     })
@@ -91,6 +106,7 @@ export function draftRetro({ runId, date, plan, status, sessions = [] }) {
         type: 'pitfall',
         title: safeText(`${record.taskId} ended ${record.state}: ${record.exitReason ?? 'no reason recorded'}`),
         description: 'The teammate produced no usable result. Replace this with what would have let it finish (smaller task, more time, another model).',
+        owner: ownerOfExit(record.exitReason),
         scope: scopeOf(task?.files),
         evidence: [safeText(`sessions/${record.taskId}.json state=${record.state} exitReason=${record.exitReason ?? ''}`)],
       })
@@ -103,6 +119,7 @@ export function draftRetro({ runId, date, plan, status, sessions = [] }) {
         type: 'pitfall',
         title: safeText(`${record.taskId} waited ${count(waits.length, 'time')} on a provider limit (about ${count(minutes, 'minute')})`),
         description: 'The provider limited this run. Replace this with what to change (fewer teammates at once, another plan or provider), or drop it.',
+        owner: 'environment',
         scope: ['**'],
         evidence: [safeText(`sessions/${record.taskId}.json limitWaits: ${waits.map((w) => w?.type).join(', ')}`)],
       })
@@ -118,6 +135,7 @@ export function draftRetro({ runId, date, plan, status, sessions = [] }) {
     '',
     `- ${f.title}`,
     `- Evidence: ${f.evidence.join('; ')}`,
+    `- Owner: ${f.owner}`,
     `- Lesson: ${f.description}`,
     '',
   ].join('\n')).join('\n')

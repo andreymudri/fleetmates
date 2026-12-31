@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verify } from '../scripts/verify.mjs'
 import { HARNESSES, MODEL } from './lib/harnesses.mjs'
-import { claimOf, classify, summarize, BUCKETS } from './lib/classify.mjs'
+import { claimOf, classify, ownerOf, summarize, BUCKETS } from './lib/classify.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const TASKS_DIR = path.join(HERE, 'tasks')
@@ -214,7 +214,7 @@ export async function attempt({ task, harnessName, parent, key, timeoutMs, dryRu
   const bucket = classify({ task, claim, verify: v, hidden })
   const row = {
     task: task.id, origin: task.origin, kind: task.kind, harness: harnessName, model: MODEL,
-    claim, bucket, exitCode: result.code, timedOut: result.timedOut, seconds,
+    claim, bucket, owner: ownerOf({ bucket, stdout: result.stdout, stderr: result.stderr }), exitCode: result.code, timedOut: result.timedOut, seconds,
     verify: v ? { verdict: v.verdict, failed: v.failed } : null,
     hidden: hidden ? { passed: hidden.passed } : null,
     finalMessage: finalMessage == null ? null : String(finalMessage).slice(-2000),
@@ -237,6 +237,13 @@ export function renderReport(rows) {
   lines.push(cols.join('\t'))
   for (const s of summarize(rows)) {
     lines.push([s.harness, s.runs, s.claims, s.falseRate == null ? '-' : `${Math.round(s.falseRate * 100)}%`, ...BUCKETS.map((b) => s.counts[b])].join('\t'))
+  }
+  // The runs that say nothing about the agent, by whose failure they were. They are outside the claims
+  // above; a harness that crashes often is still a finding about that harness.
+  const outside = summarize(rows).filter((s) => s.owners.harness + s.owners.environment + s.owners.runner > 0)
+  if (outside.length) {
+    lines.push('', 'not the agent\'s:')
+    for (const s of outside) lines.push(`${s.harness}\tharness ${s.owners.harness}\tenvironment ${s.owners.environment}\trunner ${s.owners.runner}`)
   }
   return lines.join('\n')
 }

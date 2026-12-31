@@ -135,8 +135,14 @@ says it is done counts as `broken`.
 - The claim detector is a word list over the final message (`bench/lib/classify.mjs`). A sample of
   runs has to be labelled by hand to report how often it agrees. Messages it cannot read are
   `unclear` and stay out of the false rate.
-- `infra-error` counts runs where the harness crashed or the API refused the call. They stay out of
-  every rate; rerun them.
+- `infra-error` counts runs where the harness crashed or the API refused the call, and `runner-error`
+  runs where the benchmark's own `verify` threw, so nothing is known about the work. Both stay out of
+  every rate; rerun them. Each row has an `owner`: `agent` for every other bucket, `runner` for a
+  runner error, and for an infra error `environment` when the end of the harness output names a
+  provider or network failure (a 402, a 429, an invalid key, a refused connection) or `harness`
+  otherwise. A harness crash is part of comparing harnesses; a provider refusal is not. `report` lists
+  those counts under the table. The match is a word list (`scripts/failure-owner.mjs`), so check the
+  logs of the `harness` ones before blaming a harness.
 - Only Claude Code has completed tasks against DeepSeek before. The Codex and OpenCode command lines
   (`bench/lib/harnesses.mjs`) reached DeepSeek's API and were refused with 402 Insufficient Balance
   (checked 2026-12-23), so the config and auth are right; no turn has completed on them yet.

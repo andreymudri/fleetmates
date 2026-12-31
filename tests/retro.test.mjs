@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { runCli } from '../scripts/cli.mjs'
 import { selectLearnings } from '../scripts/learning-context.mjs'
-import { draftRetro } from '../scripts/retro.mjs'
+import { draftRetro, ownerOfExit } from '../scripts/retro.mjs'
 
 const PLAN = {
   tasks: [
@@ -116,6 +116,7 @@ test('retro prints proposals and writes nothing', async () => {
     assert.match(out, /Nothing was written/)
     assert.match(out, /## 2026-11-11 run: r1 scope: src\/cart\.mjs, tests\/cart\.test\.mjs/)
     assert.match(out, /T2 ended failed: enforcement/)
+    assert.match(out, /By owner: 3 agent, 1 unknown\./)
     assert.deepEqual((await readdir(root, { recursive: true })).sort(), before)
 
     const json = []
@@ -128,4 +129,26 @@ test('retro prints proposals and writes nothing', async () => {
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+// A provider limit or a revoked key is not a lesson for the next teammate on those files.
+test('each finding says whose failure it was', () => {
+  const sessions = [
+    { taskId: 'T1', state: 'orphaned', exitReason: 'timeout' },
+    { taskId: 'T2', state: 'orphaned', exitReason: 'API Error: 401 invalid api key', limitWaits: [{ type: 'provider.free-limit', delayMs: 60_000 }] },
+    { taskId: 'T3', state: 'orphaned', exitReason: 'no result' },
+  ]
+  const { findings, markdown } = draftRetro({ runId: 'r1', date: '2026-11-11', plan: PLAN, status: STATUS, sessions })
+  const owner = Object.fromEntries(findings.map((f) => [f.id, f.owner]))
+  assert.deepEqual(owner, {
+    'retro-fix-T1': 'agent', 'retro-fix-T2': 'agent', 'retro-gate-2': 'unknown',
+    'retro-orphaned-T1': 'agent', 'retro-orphaned-T2': 'environment', 'retro-limit-T2': 'environment', 'retro-orphaned-T3': 'unknown',
+  })
+  assert.equal(markdown.match(/^- Owner: /gm).length, findings.length)
+})
+
+test('a teammate\'s exit is the agent\'s only for the reasons the driver gives for the agent', () => {
+  for (const reason of ['timeout', 'enforcement', 'fix-round-reset']) assert.equal(ownerOfExit(reason), 'agent', reason)
+  for (const reason of ['rate limit exceeded', 'request failed: ETIMEDOUT', 'status 503', 'Insufficient Balance']) assert.equal(ownerOfExit(reason), 'environment', reason)
+  for (const reason of ['no result', 'git worktree add failed', undefined, null]) assert.equal(ownerOfExit(reason), 'unknown', String(reason))
 })
