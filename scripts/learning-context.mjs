@@ -4,8 +4,9 @@ import { selectPlanContracts } from './plan-context.mjs'
 import { parsePlan } from './plan-parser.mjs'
 import { readUiTargets } from './ui-targets.mjs'
 
-export function selectLearnings(markdown, files) {
-  if (typeof markdown !== 'string' || !Array.isArray(files) || files.some(f => typeof f !== 'string')) throw new Error('Invalid learning context inputs')
+// The entries of fleetmates.learnings.md, each from its `## <date> run: <id> [scope: <globs>]`
+// heading to the line before the next one. `lines` is the whole file, for the preface.
+export function parseLearnings(markdown) {
   const lines = markdown.split(/\r?\n/), entries = []
   let current = null
   for (const [index, line] of lines.entries()) {
@@ -15,6 +16,12 @@ export function selectLearnings(markdown, files) {
       entries.push(current)
     } else if (current) { current.lines.push(line); current.endLine = index + 1 }
   }
+  return { lines, entries }
+}
+
+export function selectLearnings(markdown, files) {
+  if (typeof markdown !== 'string' || !Array.isArray(files) || files.some(f => typeof f !== 'string')) throw new Error('Invalid learning context inputs')
+  const { lines, entries } = parseLearnings(markdown)
   // Preserve older free-form human guidance instead of silently dropping it.
   if (!entries.length) return markdown.trim() ? [{ id: 'legacy-global', text: markdown, source: 'fleetmates.learnings.md', startLine: 1, endLine: lines.length, mandatory: true, reason: 'legacy human guidance preserved as advisory global context' }] : []
   const selected = []

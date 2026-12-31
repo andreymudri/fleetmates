@@ -299,8 +299,13 @@ Cost and retrospective:
   entries in the `fleetmates.learnings.md` heading format (`--json` gives findings in the shape
   `feedback-draft` takes) and writes nothing. Each entry has an `Owner` line: `agent` (fix rounds, a
   timeout, the gate refusing the work), `environment` (provider limits, a reason that names the
-  provider or the network) or `unknown` (a gate left failing, a teammate that ended with no result). The run state it reads is written by the run's own
-  agents, so it is a list of places to look, not evidence; you write the lesson
+  provider or the network) or `unknown` (a gate left failing, a teammate that ended with no result).
+  The run state it reads is written by the run's own agents, so it is a list of places to look, not
+  evidence; you write the lesson
+- `learnings-check` — lists the entries of `fleetmates.learnings.md` whose scope matches no tracked
+  file (`stale`) or only some of them (`partly-stale`). Such an entry is never given to a teammate
+  again, usually after a rename. It changes nothing; move the scope to the new path or delete the
+  entry
 
 Reviews:
 
